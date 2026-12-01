@@ -29,7 +29,11 @@ class QuotaExceeded(Exception):
 
 def _get(params, tries=3):
     for i in range(tries):
-        r = requests.get(URL, params=params, timeout=300)
+        try:
+            r = requests.get(URL, params=params, timeout=150)
+        except requests.exceptions.Timeout:
+            print(f"[open-meteo] demora excesiva ({params['start_date']}), intento {i + 1}", flush=True)
+            continue
         if r.status_code == 200:
             return r.json()
         txt = r.text[:200]
@@ -40,7 +44,7 @@ def _get(params, tries=3):
             time.sleep(60)
             continue
         raise RuntimeError(f"HTTP {r.status_code}: {txt}")
-    raise QuotaExceeded("Open-Meteo: demasiados reintentos")
+    raise TimeoutError(f"sin respuesta para {params['start_date']}")
 
 
 def _months(start, end):
@@ -59,18 +63,25 @@ def fetch_month(loc_id, lat, lon, model, period, end_limit):
         return pd.read_csv(path, index_col=0, parse_dates=True)
     s = period.start_time.date()
     e = min(period.end_time.normalize(), pd.Timestamp(end_limit)).date()
-    vars_ = [f"{v}_previous_day{d}" for v in HOURLY_VARS for d in LEAD_DAYS]
-    js = _get({
-        "latitude": lat, "longitude": lon, "hourly": ",".join(vars_),
-        "models": model, "start_date": s.isoformat(), "end_date": e.isoformat(),
-        "timezone": "GMT", "wind_speed_unit": "kmh",
-    })
-    h = js.get("hourly")
-    if not h:
+    # Una consulta por anticipación (5 variables): las consultas grandes de meses
+    # antiguos superaban los 5 minutos y se cortaban.
+    frames = []
+    for d in LEAD_DAYS:
+        vars_ = [f"{v}_previous_day{d}" for v in HOURLY_VARS]
+        js = _get({
+            "latitude": lat, "longitude": lon, "hourly": ",".join(vars_),
+            "models": model, "start_date": s.isoformat(), "end_date": e.isoformat(),
+            "timezone": "GMT", "wind_speed_unit": "kmh",
+        })
+        h = js.get("hourly")
+        if not h:
+            continue
+        f = pd.DataFrame(h)
+        f["time"] = pd.to_datetime(f["time"], utc=True)
+        frames.append(f.set_index("time"))
+    if not frames:
         return None
-    df = pd.DataFrame(h)
-    df["time"] = pd.to_datetime(df["time"], utc=True)
-    df = df.set_index("time")
+    df = pd.concat(frames, axis=1)
     df.columns = [c.replace("_previous_day", "_d").replace(f"_{model}", "") for c in df.columns]
     df = df.apply(pd.to_numeric, errors="coerce")
     # Solo se guarda en caché un mes ya cerrado (con margen de 8 días para el pronóstico a 7 días)
@@ -86,8 +97,18 @@ def load_model(loc_id, lat, lon, model, start, end):
     """DataFrame horario UTC con columnas <var>_d<lead>. Puede lanzar QuotaExceeded."""
     parts = []
     # Del mes más reciente hacia atrás: si el cupo se corta, quedan los meses más relevantes
+    fails = 0
     for p in reversed(list(_months(start, end))):
-        df = fetch_month(loc_id, lat, lon, model, p, end)
+        try:
+            df = fetch_month(loc_id, lat, lon, model, p, end)
+            fails = 0
+        except (TimeoutError, RuntimeError, requests.exceptions.RequestException) as e:
+            print(f"  [salteado] {loc_id} {model} {p}: {e}", flush=True)
+            fails += 1
+            if fails >= 3:
+                print(f"  [abandono] {loc_id} {model}: 3 meses seguidos sin respuesta", flush=True)
+                break
+            continue
         if df is not None and not df.empty:
             if df.index.tz is None:
                 df.index = df.index.tz_localize("UTC")

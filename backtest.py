@@ -165,7 +165,7 @@ def run(start, end):
             ens = {}
             for col in next(iter(models.values())).columns:
                 stack = pd.concat([m[col] for m in models.values() if col in m], axis=1)
-                full = stack.notna().sum(axis=1) == stack.shape[1]  # solo horas con todos los modelos
+                full = stack.notna().sum(axis=1) >= 3  # al menos 3 modelos con dato
                 val = circmean(stack) if col.startswith("wind_direction") else stack.mean(axis=1)
                 ens[col] = val.where(full)
             models[ENS] = pd.DataFrame(ens)
