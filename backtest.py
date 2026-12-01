@@ -1,0 +1,213 @@
+"""Comparación histórica: qué tan bien pronosticó cada modelo, a 1, 3 y 7 días.
+
+Uso:  python backtest.py [fecha_inicio] [fecha_fin]
+Salidas:
+  reports/backtest_metrics.csv   todas las métricas (formato largo)
+  reports/backtest_summary.md    resumen legible
+  data/backtest/<lugar>.csv.gz   serie horaria combinada (observado + modelos)
+"""
+import pathlib
+import sys
+
+import numpy as np
+import pandas as pd
+
+from config import (BACKTEST_START, LEAD_DAYS, LOCATIONS, MODELS, RAIN_DAY_MM,
+                    RAIN_HOUR_MM, STATIONS, TZ)
+from forecasts_archive import load_model
+from observations import load_station
+
+REPORTS = pathlib.Path("reports")
+DATA = pathlib.Path("data/backtest")
+ENS = "promedio_modelos"
+
+
+# ---------- utilidades ----------
+def angdiff(a, b):
+    d = np.abs((a - b + 180) % 360 - 180)
+    return d
+
+
+def circmean(df_deg):
+    rad = np.deg2rad(df_deg)
+    return (np.rad2deg(np.arctan2(np.sin(rad).mean(axis=1), np.cos(rad).mean(axis=1))) + 360) % 360
+
+
+def contingency(fc_yes, ob_yes):
+    m = fc_yes.notna() & ob_yes.notna()
+    f, o = fc_yes[m].astype(bool), ob_yes[m].astype(bool)
+    hits = int((f & o).sum()); fa = int((f & ~o).sum())
+    miss = int((~f & o).sum()); cn = int((~f & ~o).sum())
+    n = hits + fa + miss + cn
+    return {
+        "n": n,
+        "acierto_%": 100 * (hits + cn) / n if n else np.nan,
+        "detecta_lluvia_%": 100 * hits / (hits + miss) if hits + miss else np.nan,  # POD
+        "falsas_alarmas_%": 100 * fa / (hits + fa) if hits + fa else np.nan,       # FAR
+        "CSI_%": 100 * hits / (hits + fa + miss) if hits + fa + miss else np.nan,
+    }
+
+
+def daily(series, how, min_hours=20):
+    loc = series.tz_convert(TZ)
+    g = loc.groupby(loc.index.date)
+    cnt = g.count()
+    val = getattr(g, how)()
+    return val.where(cnt >= min_hours)
+
+
+# ---------- métricas ----------
+def metrics_for(obs, fc, model, lead):
+    out = []
+
+    def add(var, metric, value, n):
+        out.append({"model": model, "lead_days": lead, "variable": var,
+                    "metric": metric, "value": value, "n": int(n)})
+
+    # Temperatura máxima / mínima diaria (día local)
+    for var, how in (("temp_max", "max"), ("temp_min", "min")):
+        o = daily(obs["temperature_2m"], how)
+        f = daily(fc["temperature_2m"], how)
+        e = (f - o).dropna()
+        if len(e):
+            add(var, "error_medio_abs_C", e.abs().mean(), len(e))
+            add(var, "sesgo_C", e.mean(), len(e))
+            add(var, "dentro_2C_%", 100 * (e.abs() <= 2).mean(), len(e))
+
+    # Lluvia diaria
+    o = daily(obs["precipitation"], "sum")
+    f = daily(fc["precipitation"], "sum")
+    both = pd.concat([o, f], axis=1, keys=["o", "f"]).dropna()
+    if len(both):
+        add("lluvia_dia", "error_medio_abs_mm", (both.f - both.o).abs().mean(), len(both))
+        add("lluvia_dia", "sesgo_mm", (both.f - both.o).mean(), len(both))
+        for k, v in contingency(both.f >= RAIN_DAY_MM, both.o >= RAIN_DAY_MM).items():
+            if k != "n":
+                add("lluvia_si_no", k, v, len(both))
+
+    # Momento de la lluvia: bloques de 3 horas
+    o3 = obs["precipitation"].resample("3h").sum(min_count=2)
+    f3 = fc["precipitation"].resample("3h").sum(min_count=2)
+    b3 = pd.concat([o3, f3], axis=1, keys=["o", "f"]).dropna()
+    if len(b3):
+        for k, v in contingency(b3.f >= RAIN_HOUR_MM, b3.o >= RAIN_HOUR_MM).items():
+            if k != "n":
+                add("lluvia_horario_3h", k, v, len(b3))
+
+    # Viento
+    for var in ("wind_speed_10m", "wind_gusts_10m"):
+        b = pd.concat([obs[var], fc[var]], axis=1, keys=["o", "f"]).dropna()
+        if len(b):
+            name = "viento_kmh" if var == "wind_speed_10m" else "rachas_kmh"
+            add(name, "error_medio_abs_kmh", (b.f - b.o).abs().mean(), len(b))
+            add(name, "sesgo_kmh", (b.f - b.o).mean(), len(b))
+    b = pd.concat([obs["wind_direction_10m"], fc["wind_direction_10m"], obs["wind_speed_10m"]],
+                  axis=1, keys=["o", "f", "s"]).dropna()
+    b = b[b.s >= 7]  # dirección solo con viento de al menos 7 km/h
+    if len(b):
+        d = angdiff(b.f, b.o)
+        add("direccion_viento", "error_medio_grados", d.mean(), len(b))
+        add("direccion_viento", "dentro_45grados_%", 100 * (d <= 45).mean(), len(b))
+    return out
+
+
+def run(start, end):
+    REPORTS.mkdir(exist_ok=True)
+    DATA.mkdir(parents=True, exist_ok=True)
+    all_rows, coverage = [], []
+
+    for loc_id, loc in LOCATIONS.items():
+        print(f"\n=== {loc['name']} ===")
+        models = {}
+        for m in MODELS:
+            try:
+                df = load_model(loc["lat"], loc["lon"], m, start, end)
+                if df.empty or df.notna().sum().sum() == 0:
+                    print(f"  {m}: sin datos")
+                    continue
+                models[m] = df
+                print(f"  {m}: {len(df)} horas")
+            except Exception as e:  # noqa: BLE001
+                print(f"  {m}: ERROR {e}", file=sys.stderr)
+
+        # Promedio de modelos (primer "pronóstico propio", sin corrección)
+        if len(models) >= 2:
+            ens = {}
+            for col in next(iter(models.values())).columns:
+                stack = pd.concat([m[col] for m in models.values() if col in m], axis=1)
+                ens[col] = circmean(stack) if col.startswith("wind_direction") else stack.mean(axis=1)
+            models[ENS] = pd.DataFrame(ens)
+
+        merged = []
+        for st in loc["obs_stations"]:
+            obs = load_station(st, start, end)
+            n_h = len(obs)
+            cov = {c: int(obs[c].notna().sum()) if c in obs else 0 for c in obs.columns}
+            coverage.append({"location": loc_id, "station": st,
+                             "station_name": STATIONS[st]["name"], "hours": n_h, **cov})
+            print(f"  obs {st} ({STATIONS[st]['name']}): {n_h} horas; {cov}")
+            if obs.empty:
+                continue
+            merged.append(obs.add_prefix(f"obs_{st}__"))
+            for m, df in models.items():
+                for lead in LEAD_DAYS:
+                    fc = pd.DataFrame({
+                        v: df.get(f"{v}_d{lead}") for v in
+                        ["temperature_2m", "precipitation", "wind_speed_10m",
+                         "wind_direction_10m", "wind_gusts_10m"]
+                    })
+                    fc = fc.reindex(obs.index)
+                    for r in metrics_for(obs, fc, m, lead):
+                        all_rows.append({"location": loc_id, "station": st, **r})
+
+        for m, df in models.items():
+            merged.append(df.add_prefix(f"{m}__"))
+        if merged:
+            pd.concat(merged, axis=1).sort_index().to_csv(DATA / f"{loc_id}.csv.gz")
+
+    met = pd.DataFrame(all_rows)
+    met.to_csv(REPORTS / "backtest_metrics.csv", index=False)
+    pd.DataFrame(coverage).to_csv(REPORTS / "observation_coverage.csv", index=False)
+    write_summary(met, pd.DataFrame(coverage), start, end)
+
+
+KEY = [
+    ("temp_max", "error_medio_abs_C", "Temperatura máxima — error medio (°C)", True),
+    ("temp_min", "error_medio_abs_C", "Temperatura mínima — error medio (°C)", True),
+    ("lluvia_si_no", "acierto_%", "¿Llueve ese día? (≥1 mm) — % de días acertados", False),
+    ("lluvia_si_no", "falsas_alarmas_%", "Lluvia — % de falsas alarmas", True),
+    ("lluvia_horario_3h", "CSI_%", "Momento de la lluvia (bloques de 3 h) — índice CSI %", False),
+    ("viento_kmh", "error_medio_abs_kmh", "Velocidad del viento — error medio (km/h)", True),
+    ("direccion_viento", "error_medio_grados", "Dirección del viento — error medio (grados)", True),
+    ("rachas_kmh", "error_medio_abs_kmh", "Rachas — error medio (km/h)", True),
+]
+
+
+def write_summary(met, cov, start, end):
+    lines = [f"# Comparación histórica de modelos\n",
+             f"Período: {start} a {end}. Generado automáticamente por `backtest.py`.\n",
+             "## Cobertura de observaciones (horas con dato)\n",
+             cov.to_markdown(index=False) if not cov.empty else "_sin datos_", ""]
+    if met.empty:
+        lines.append("\n**No se pudieron calcular métricas.**")
+    for (loc, st), g in met.groupby(["location", "station"]):
+        lines.append(f"\n## {LOCATIONS[loc]['name']} — verificado contra {STATIONS[st]['name']} ({st})\n")
+        for var, metric, title, lower_better in KEY:
+            t = g[(g.variable == var) & (g.metric == metric)]
+            if t.empty:
+                continue
+            p = t.pivot_table(index="model", columns="lead_days", values="value")
+            p = p.sort_values(p.columns[0], ascending=lower_better)
+            n = int(t["n"].median())
+            p.columns = [f"{c} día(s)" for c in p.columns]
+            lines.append(f"### {title}  (n≈{n})\n")
+            lines.append(p.round(1).to_markdown())
+            lines.append("")
+    (REPORTS / "backtest_summary.md").write_text("\n".join(lines), encoding="utf-8")
+    print("\nResumen escrito en reports/backtest_summary.md")
+
+
+if __name__ == "__main__":
+    start = sys.argv[1] if len(sys.argv) > 1 else BACKTEST_START
+    end = sys.argv[2] if len(sys.argv) > 2 else (pd.Timestamp.utcnow() - pd.Timedelta(days=2)).date().isoformat()
+    run(start, end)
