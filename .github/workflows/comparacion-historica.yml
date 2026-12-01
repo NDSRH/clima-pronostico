@@ -8,7 +8,7 @@ on:
         required: false
         default: "2024-01-15"
   schedule:
-    - cron: "41 9 * * 1"   # lunes 06:41 hora de Uruguay
+    - cron: "41 3 * * *"   # todos los días 00:41 hora de Uruguay (retoma la descarga)
 
 permissions:
   contents: write
@@ -27,12 +27,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python backtest.py "${{ github.event.inputs.inicio || '2024-01-15' }}"
+      - run: python -u backtest.py "${{ github.event.inputs.inicio || '2024-01-15' }}"
       - name: Guardar resultados
         run: |
           git config user.name "clima-bot"
           git config user.email "clima-bot@users.noreply.github.com"
-          git add reports data/backtest
+          git add reports data/backtest data/cache
           git diff --cached --quiet || git commit -m "Comparación histórica $(date -u +%Y-%m-%d)"
           git pull --rebase
           git push

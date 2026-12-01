@@ -2,7 +2,15 @@
 
 Para cada modelo devuelve, hora por hora, lo que ese modelo pronosticaba
 1, 3 y 7 días antes. Disponible desde enero de 2024.
+
+La versión gratuita de Open-Meteo tiene un cupo diario que se comparte por
+dirección de internet; los servidores de GitHub lo agotan seguido. Por eso:
+- cada tramo mensual descargado se guarda en data/cache/openmeteo/ y no se
+  vuelve a pedir;
+- si Open-Meteo responde "límite diario superado", se corta en el acto
+  (QuotaExceeded) y la próxima ejecución retoma desde donde quedó.
 """
+import pathlib
 import sys
 import time
 
@@ -12,53 +20,81 @@ import requests
 from config import HOURLY_VARS, LEAD_DAYS
 
 URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
+CACHE = pathlib.Path("data/cache/openmeteo")
 
 
-def _get(params, tries=5):
+class QuotaExceeded(Exception):
+    pass
+
+
+def _get(params, tries=3):
     for i in range(tries):
         r = requests.get(URL, params=params, timeout=300)
         if r.status_code == 200:
             return r.json()
+        txt = r.text[:200]
+        if "Daily" in txt or "Hourly" in txt:
+            raise QuotaExceeded(txt)
         if r.status_code in (429, 500, 502, 503):
-            wait = 30 * (i + 1)
-            print(f"[open-meteo] HTTP {r.status_code}: {r.text[:120]} - reintento en {wait}s",
-                  file=sys.stderr)
-            time.sleep(wait)
+            print(f"[open-meteo] HTTP {r.status_code}: {txt} - reintento en 60s", flush=True)
+            time.sleep(60)
             continue
-        raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
-    raise RuntimeError("Open-Meteo: demasiados reintentos")
+        raise RuntimeError(f"HTTP {r.status_code}: {txt}")
+    raise QuotaExceeded("Open-Meteo: demasiados reintentos")
 
 
-def _chunks(start, end, months=4):
-    s = pd.Timestamp(start)
-    e = pd.Timestamp(end)
-    while s <= e:
-        nxt = min(s + pd.DateOffset(months=months) - pd.Timedelta(days=1), e)
-        yield s.date().isoformat(), nxt.date().isoformat()
-        s = nxt + pd.Timedelta(days=1)
+def _months(start, end):
+    s = pd.Timestamp(start).to_period("M")
+    e = pd.Timestamp(end).to_period("M")
+    p = s
+    while p <= e:
+        yield p
+        p += 1
 
 
-def load_model(lat, lon, model, start, end):
-    """DataFrame indexado por hora UTC con columnas <var>_d<lead>."""
+def fetch_month(loc_id, lat, lon, model, period, end_limit):
+    """Descarga (o lee del caché) un mes. Devuelve DataFrame o None."""
+    path = CACHE / loc_id / model / f"{period}.csv.gz"
+    if path.exists():
+        return pd.read_csv(path, index_col=0, parse_dates=True)
+    s = period.start_time.date()
+    e = min(period.end_time.normalize(), pd.Timestamp(end_limit)).date()
     vars_ = [f"{v}_previous_day{d}" for v in HOURLY_VARS for d in LEAD_DAYS]
+    js = _get({
+        "latitude": lat, "longitude": lon, "hourly": ",".join(vars_),
+        "models": model, "start_date": s.isoformat(), "end_date": e.isoformat(),
+        "timezone": "GMT", "wind_speed_unit": "kmh",
+    })
+    h = js.get("hourly")
+    if not h:
+        return None
+    df = pd.DataFrame(h)
+    df["time"] = pd.to_datetime(df["time"], utc=True)
+    df = df.set_index("time")
+    df.columns = [c.replace("_previous_day", "_d").replace(f"_{model}", "") for c in df.columns]
+    df = df.apply(pd.to_numeric, errors="coerce")
+    # Solo se guarda en caché un mes ya cerrado (con margen de 8 días para el pronóstico a 7 días)
+    complete = period.end_time < pd.Timestamp.utcnow().tz_localize(None) - pd.Timedelta(days=8)
+    if complete:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(path, compression="gzip")
+    time.sleep(2)
+    return df
+
+
+def load_model(loc_id, lat, lon, model, start, end):
+    """DataFrame horario UTC con columnas <var>_d<lead>. Puede lanzar QuotaExceeded."""
     parts = []
-    for s, e in _chunks(start, end):
-        js = _get({
-            "latitude": lat, "longitude": lon, "hourly": ",".join(vars_),
-            "models": model, "start_date": s, "end_date": e,
-            "timezone": "GMT", "wind_speed_unit": "kmh",
-        })
-        h = js.get("hourly", {})
-        if not h:
-            continue
-        df = pd.DataFrame(h)
-        df["time"] = pd.to_datetime(df["time"], utc=True)
-        parts.append(df.set_index("time"))
-        time.sleep(1)
-    if not parts:
-        return pd.DataFrame()
-    df = pd.concat(parts)
-    df.columns = [c.replace("_previous_day", "_d") for c in df.columns]
-    # Open-Meteo agrega el sufijo del modelo si hay más de uno; por las dudas lo quitamos
-    df.columns = [c.replace(f"_{model}", "") for c in df.columns]
-    return df.apply(pd.to_numeric, errors="coerce")
+    # Del mes más reciente hacia atrás: si el cupo se corta, quedan los meses más relevantes
+    for p in reversed(list(_months(start, end))):
+        df = fetch_month(loc_id, lat, lon, model, p, end)
+        if df is not None and not df.empty:
+            if df.index.tz is None:
+                df.index = df.index.tz_localize("UTC")
+            parts.append(df)
+    return pd.concat(parts).sort_index() if parts else pd.DataFrame()
+
+
+def cached_months(loc_id, model):
+    d = CACHE / loc_id / model
+    return sorted(p.name.replace(".csv.gz", "") for p in d.glob("*.csv.gz")) if d.exists() else []

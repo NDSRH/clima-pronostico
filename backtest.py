@@ -14,7 +14,7 @@ import pandas as pd
 
 from config import (BACKTEST_START, LEAD_DAYS, LOCATIONS, MODELS, RAIN_DAY_MM,
                     RAIN_HOUR_MM, STATIONS, TZ)
-from forecasts_archive import load_model
+from forecasts_archive import QuotaExceeded, cached_months, load_model
 from observations import load_station
 
 REPORTS = pathlib.Path("reports")
@@ -116,26 +116,51 @@ def run(start, end):
     DATA.mkdir(parents=True, exist_ok=True)
     all_rows, coverage = [], []
 
+    # Fase 1: descargar lo que falte (se corta si se agota el cupo de Open-Meteo)
+    quota_msg = None
+    for m in MODELS:
+        if quota_msg:
+            break
+        for loc_id, loc in LOCATIONS.items():
+            try:
+                load_model(loc_id, loc["lat"], loc["lon"], m, start, end)
+                print(f"descargado: {loc_id} {m}", flush=True)
+            except QuotaExceeded as e:
+                quota_msg = str(e)
+                print(f"[cupo] Open-Meteo sin cupo, se retoma en la próxima ejecución: {e}", flush=True)
+                break
+            except Exception as e:  # noqa: BLE001
+                print(f"[error] {loc_id} {m}: {e}", flush=True)
+
+    # Fase 2: analizar solo con meses completos ya guardados
+    model_cov = []
     for loc_id, loc in LOCATIONS.items():
-        print(f"\n=== {loc['name']} ===")
+        print(f"\n=== {loc['name']} ===", flush=True)
         models = {}
         for m in MODELS:
+            months = cached_months(loc_id, m)
+            model_cov.append({"location": loc_id, "model": m, "meses_descargados": len(months),
+                              "desde": months[0] if months else "", "hasta": months[-1] if months else ""})
+            if not months:
+                continue
             try:
-                df = load_model(loc["lat"], loc["lon"], m, start, end)
-                if df.empty or df.notna().sum().sum() == 0:
-                    print(f"  {m}: sin datos")
-                    continue
-                models[m] = df
-                print(f"  {m}: {len(df)} horas")
-            except Exception as e:  # noqa: BLE001
-                print(f"  {m}: ERROR {e}", file=sys.stderr)
+                df = load_model(loc_id, loc["lat"], loc["lon"], m, months[0] + "-01",
+                                pd.Period(months[-1]).end_time.date().isoformat())
+            except QuotaExceeded:
+                continue
+            if df.empty or df.notna().sum().sum() == 0:
+                continue
+            models[m] = df
+            print(f"  {m}: {len(months)} meses", flush=True)
 
         # Promedio de modelos (primer "pronóstico propio", sin corrección)
         if len(models) >= 2:
             ens = {}
             for col in next(iter(models.values())).columns:
                 stack = pd.concat([m[col] for m in models.values() if col in m], axis=1)
-                ens[col] = circmean(stack) if col.startswith("wind_direction") else stack.mean(axis=1)
+                full = stack.notna().sum(axis=1) == stack.shape[1]  # solo horas con todos los modelos
+                val = circmean(stack) if col.startswith("wind_direction") else stack.mean(axis=1)
+                ens[col] = val.where(full)
             models[ENS] = pd.DataFrame(ens)
 
         merged = []
@@ -168,7 +193,8 @@ def run(start, end):
     met = pd.DataFrame(all_rows)
     met.to_csv(REPORTS / "backtest_metrics.csv", index=False)
     pd.DataFrame(coverage).to_csv(REPORTS / "observation_coverage.csv", index=False)
-    write_summary(met, pd.DataFrame(coverage), start, end)
+    pd.DataFrame(model_cov).to_csv(REPORTS / "model_coverage.csv", index=False)
+    write_summary(met, pd.DataFrame(coverage), pd.DataFrame(model_cov), quota_msg, start, end)
 
 
 KEY = [
@@ -183,9 +209,13 @@ KEY = [
 ]
 
 
-def write_summary(met, cov, start, end):
+def write_summary(met, cov, mcov, quota_msg, start, end):
     lines = [f"# Comparación histórica de modelos\n",
-             f"Período: {start} a {end}. Generado automáticamente por `backtest.py`.\n",
+             f"Período pedido: {start} a {end}. Generado automáticamente por `backtest.py`.\n",
+             ("> **Descarga incompleta:** Open-Meteo agotó el cupo diario; la próxima ejecución continúa. "
+              "Las métricas usan solo los meses ya descargados (ver tabla).\n" if quota_msg else ""),
+             "## Meses de pronóstico descargados por modelo\n",
+             mcov.pivot_table(index='model', columns='location', values='meses_descargados').to_markdown() if not mcov.empty else '', '',
              "## Cobertura de observaciones (horas con dato)\n",
              cov.to_markdown(index=False) if not cov.empty else "_sin datos_", ""]
     if met.empty:

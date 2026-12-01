@@ -7,7 +7,7 @@ Herramienta personal para medir qué pronósticos aciertan en **Montevideo (Worl
 | Proceso | Cuándo corre | Qué guarda |
 |---|---|---|
 | `capturar-yr.yml` → `collect_yr.py` | Cada 6 horas | El pronóstico vigente de YR (MET Norway) para los dos puntos, en `data/forecasts/yr/` |
-| `comparacion-historica.yml` → `backtest.py` | Lunes, o a mano desde la pestaña *Actions* | Error de cada modelo a 1, 3 y 7 días desde enero de 2024, en `reports/` |
+| `comparacion-historica.yml` → `backtest.py` | Todos los días, o a mano desde *Actions* | Error de cada modelo a 1, 3 y 7 días desde enero de 2024, en `reports/` |
 
 ## Variables evaluadas
 - Temperatura máxima y mínima del día (día local, UTC−3)
@@ -24,6 +24,7 @@ Herramienta personal para medir qué pronósticos aciertan en **Montevideo (Worl
 - La Paloma: Rocha (SYNOP 86565, vía Meteostat, a ~25 km) y Laguna del Sauce (METAR SULS, ~80 km).
 
 ## Limitaciones conocidas
+- La versión gratuita de Open-Meteo tiene un cupo diario compartido por dirección de internet, que los servidores de GitHub suelen agotar. La descarga histórica se guarda mes a mes en `data/cache/` y se completa en varios días; mientras tanto el informe indica qué meses tiene cada modelo.
 - No hay estación oficial con datos públicos dentro de La Paloma. Se verifica contra Rocha y Laguna del Sauce, que no tienen el mismo clima costero.
 - Los METAR uruguayos no informan lluvia: la lluvia sale solo de las estaciones SYNOP (Meteostat). Si Meteostat no tiene datos, no hay métrica de lluvia.
 - Las rachas en METAR solo se reportan cuando hay ráfagas importantes, así que el error de rachas se mide sobre pocos casos y sesgado a días ventosos.
