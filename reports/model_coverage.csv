@@ -1,0 +1,15 @@
+location,model,meses_descargados,desde,hasta
+wtc_montevideo,ecmwf_ifs025,2,2026-09,2026-10
+wtc_montevideo,gfs_seamless,2,2026-09,2026-10
+wtc_montevideo,icon_seamless,2,2026-09,2026-10
+wtc_montevideo,gem_seamless,2,2026-09,2026-10
+wtc_montevideo,ukmo_seamless,2,2026-09,2026-10
+wtc_montevideo,meteofrance_seamless,2,2026-09,2026-10
+wtc_montevideo,jma_seamless,2,2026-09,2026-10
+la_paloma,ecmwf_ifs025,2,2026-09,2026-10
+la_paloma,gfs_seamless,2,2026-09,2026-10
+la_paloma,icon_seamless,4,2026-07,2026-10
+la_paloma,gem_seamless,2,2026-09,2026-10
+la_paloma,ukmo_seamless,2,2026-09,2026-10
+la_paloma,meteofrance_seamless,2,2026-09,2026-10
+la_paloma,jma_seamless,2,2026-09,2026-10
