@@ -8,6 +8,7 @@ Salidas:
 """
 import pathlib
 import sys
+import time
 
 import numpy as np
 import pandas as pd
@@ -20,6 +21,7 @@ from observations import load_station
 REPORTS = pathlib.Path("reports")
 DATA = pathlib.Path("data/backtest")
 ENS = "promedio_modelos"
+DOWNLOAD_BUDGET_S = 80 * 60  # deja margen dentro del límite de 2 h de GitHub
 
 
 # ---------- utilidades ----------
@@ -118,10 +120,15 @@ def run(start, end):
 
     # Fase 1: descargar lo que falte (se corta si se agota el cupo de Open-Meteo)
     quota_msg = None
+    t0 = time.time()
     for m in MODELS:
         if quota_msg:
             break
         for loc_id, loc in LOCATIONS.items():
+            if time.time() - t0 > DOWNLOAD_BUDGET_S:
+                quota_msg = "tope de tiempo de descarga alcanzado"
+                print(f"[tiempo] {quota_msg}; se retoma en la próxima ejecución", flush=True)
+                break
             try:
                 load_model(loc_id, loc["lat"], loc["lon"], m, start, end)
                 print(f"descargado: {loc_id} {m}", flush=True)
@@ -212,7 +219,7 @@ KEY = [
 def write_summary(met, cov, mcov, quota_msg, start, end):
     lines = [f"# Comparación histórica de modelos\n",
              f"Período pedido: {start} a {end}. Generado automáticamente por `backtest.py`.\n",
-             ("> **Descarga incompleta:** Open-Meteo agotó el cupo diario; la próxima ejecución continúa. "
+             (f"> **Descarga incompleta** ({quota_msg}); la próxima ejecución continúa. "
               "Las métricas usan solo los meses ya descargados (ver tabla).\n" if quota_msg else ""),
              "## Meses de pronóstico descargados por modelo\n",
              mcov.pivot_table(index='model', columns='location', values='meses_descargados').to_markdown() if not mcov.empty else '', '',
