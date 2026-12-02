@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pronóstico 14 días</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta personal, directa, como el panel de una app del tiempo bien hecha
+   IDEA: la tira de 14 días de una app meteorológica, con la incertidumbre dibujada
+   PICTURE: el gráfico de máximas y mínimas con su franja de dispersión, a todo el ancho
+   COLOUR and TYPE: azul profundo de app del tiempo, rojo para máximas, azul para mínimas; Barlow
+   LAYOUT: pestañas de lugar, gráfico de 14 columnas, detalle del día tocado debajo */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f6,#0e1620);--card:light-dark(#fff,#16212d);--ink:light-dark(#13202c,#e7edf3);
+--mut:light-dark(#5b6b7a,#93a3b3);--line:light-dark(#dde4ea,#263443);--head:light-dark(#255a85,#16344f);
+--max:light-dark(#d43a2f,#ff7a6b);--maxb:light-dark(#d43a2f22,#ff7a6b2b);--min:light-dark(#2b3fd6,#8b9bff);
+--minb:light-dark(#2b3fd61c,#8b9bff26);--rain:light-dark(#2f86c9,#6cb6ef);--sel:light-dark(#e9f0f7,#1d2c3b);--sun:#f5c518}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--head);color:#fff;padding:18px max(4vw,14px) 0}
+header h1{margin:0;font-size:clamp(24px,5vw,34px);line-height:1.1;font-weight:600}
+header p{margin:4px 0 12px;color:#cfe0ef;font-size:14px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{font:600 16px Barlow,sans-serif;border:0;border-radius:10px 10px 0 0;padding:10px 16px;min-height:44px;
+ background:#ffffff22;color:#fff;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs button:focus-visible,.fig:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:14px max(3vw,10px) 40px}
+.card{background:var(--card);border-radius:14px;box-shadow:0 1px 3px #0002;margin-bottom:14px;overflow:hidden}
+.card h2{margin:0;padding:14px 16px 4px;font-size:20px;font-weight:600}
+.sub{padding:0 16px 8px;color:var(--mut);font-size:14px}
+.fig{position:relative;height:430px;cursor:pointer}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 16px 14px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.det{padding:4px 16px 16px}
+.det .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px}
+.det .big{font:600 40px/1 'Barlow Semi Condensed',sans-serif}
+.det .big .mx{color:var(--max)}.det .big .mn{color:var(--min)}
+.rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin-top:12px}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.box b{display:block;font-size:13px;color:var(--mut);font-weight:500}
+.box span{font-size:18px;font-weight:600;white-space:nowrap}
+.blk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.blk div{font-size:13px;color:var(--mut);text-align:center}
+.blk .bar{height:46px;background:var(--line);border-radius:6px;position:relative;overflow:hidden;margin-bottom:3px}
+.blk .bar i{position:absolute;left:0;right:0;bottom:0;background:var(--rain)}
+.conf{display:inline-block;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:600}
+.c-alta{background:#2e9e5b22;color:light-dark(#1d7a43,#6fd39a)}.c-media{background:#e0a10022;color:light-dark(#8a6200,#f0c14b)}
+.c-baja{background:#d43a2f22;color:var(--max)}
+.note{font-size:14px;color:var(--mut);padding:0 4px}
+.note p{margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:no-preference){.fig svg .pt{transition:r .15s}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Pronóstico a 14 días</h1>
+ <p id="upd">Cargando datos…</p>
+ <div class="tabs" role="tablist" id="tabs"></div>
+</header>
+<main>
+ <section class="card">
+  <h2 id="ttl">Máximas, mínimas y lluvia</h2>
+  <div class="sub">Tocá un día para ver el detalle. La franja muestra el rango probable: 8 de cada 10 escenarios caen dentro.</div>
+  <div class="fig" id="fig" tabindex="0" aria-label="Gráfico de 14 días"><svg id="svg" role="img"></svg></div>
+  <div class="legend"><span><i style="background:var(--max)"></i>Máxima</span><span><i style="background:var(--min)"></i>Mínima</span>
+   <span><i style="background:var(--rain)"></i>Probabilidad de lluvia en % (≥1 mm)</span><span>Flecha: hacia dónde sopla el viento</span></div>
+ </section>
+ <section class="card"><div class="det" id="det"></div></section>
+ <section class="card" id="acc" hidden><h2>¿Cuánto acierta?</h2><div class="sub">Error medio medido en la comparación histórica, contra estaciones reales.</div><div class="det scroll" id="acct"></div></section>
+ <div class="note">
+  <p><b>Cómo se calcula.</b> Se combinan los ensambles de ECMWF (51 escenarios) y GFS (31 escenarios): cada modelo corre muchas veces con condiciones iniciales apenas distintas. La línea es la mediana de todos los escenarios y la franja va del 10 % al 90 %. La probabilidad de lluvia es el porcentaje de escenarios con al menos 1 mm en el día.</p>
+  <p><b>Confianza.</b> Alta si el rango probable de la máxima es menor a 3 °C, media hasta 6 °C, baja por encima. Más allá del día 7–8 lo normal es confianza baja: indica tendencia, no un valor exacto.</p>
+  <p>Fuente: Open-Meteo (datos de ECMWF y NOAA). Versión 0: todavía sin corrección por errores locales.</p>
+ </div>
+</main>
+<script>
+{
+const DATA = {"generated_at": "2026-12-02T11:09+00:00", "locations": {"wtc_montevideo": {"name": "Montevideo - World Trade Center", "models": ["ecmwf_ifs025", "gfs_seamless"], "days": [{"date": "2026-12-02", "n_members": 82, "tmax": 19.9, "tmax_p10": 19.5, "tmax_p90": 20.3, "tmin": 13.7, "tmin_p10": 12.7, "tmin_p90": 14.1, "rain_prob": 84.0, "rain_mm": 3.4, "rain_p90": 6.6, "blocks": [{"name": "madrugada", "prob": 73.0}, {"name": "mañana", "prob": 87.0}, {"name": "tarde", "prob": 27.0}, {"name": "noche", "prob": 0.0}], "wind_max": 36.0, "gust_max": 62.0, "wind_dir": 177.0, "confidence": "alta"}, {"date": "2026-12-03", "n_members": 82, "tmax": 18.9, "tmax_p10": 18.2, "tmax_p90": 22.5, "tmin": 12.2, "tmin_p10": 11.4, "tmin_p90": 12.7, "rain_prob": 0.0, "rain_mm": 0.0, "rain_p90": 0.0, "blocks": [{"name": "madrugada", "prob": 0.0}, {"name": "mañana", "prob": 0.0}, {"name": "tarde", "prob": 0.0}, {"name": "noche", "prob": 0.0}], "wind_max": 18.0, "gust_max": 33.0, "wind_dir": 204.0, "confidence": "media"}, {"date": "2026-12-04", "n_members": 82, "tmax": 25.6, "tmax_p10": 24.8, "tmax_p90": 29.7, "tmin": 11.4, "tmin_p10": 10.3, "tmin_p90": 12.9, "rain_prob": 0.0, "rain_mm": 0.0, "rain_p90": 0.0, "blocks": [{"name": "madrugada", "prob": 0.0}, {"name": "mañana", "prob": 0.0}, {"name": "tarde", "prob": 0.0}, {"name": "noche", "prob": 0.0}], "wind_max": 17.0, "gust_max": 36.0, "wind_dir": 263.0, "confidence": "media"}, {"date": "2026-12-05", "n_members": 82, "tmax": 29.4, "tmax_p10": 28.3, "tmax_p90": 34.0, "tmin": 14.4, "tmin_p10": 13.5, "tmin_p90": 16.9, "rain_prob": 0.0, "rain_mm": 0.0, "rain_p90": 0.0, "blocks": [{"name": "madrugada", "prob": 0.0}, {"name": "mañana", "prob": 0.0}, {"name": "tarde", "prob": 0.0}, {"name": "noche", "prob": 0.0}], "wind_max": 14.0, "gust_max": 36.0, "wind_dir": 4.0, "confidence": "media"}, {"date": "2026-12-06", "n_members": 82, "tmax": 30.1, "tmax_p10": 28.8, "tmax_p90": 33.6, "tmin": 18.0, "tmin_p10": 16.8, "tmin_p90": 20.5, "rain_prob": 23.0, "rain_mm": 0.4, "rain_p90": 2.2, "blocks": [{"name": "madrugada", "prob": 13.0}, {"name": "mañana", "prob": 18.0}, {"name": "tarde", "prob": 6.0}, {"name": "noche", "prob": 17.0}], "wind_max": 17.0, "gust_max": 41.0, "wind_dir": 323.0, "confidence": "media"}, {"date": "2026-12-07", "n_members": 82, "tmax": 27.1, "tmax_p10": 24.2, "tmax_p90": 34.7, "tmin": 17.6, "tmin_p10": 15.8, "tmin_p90": 19.9, "rain_prob": 21.0, "rain_mm": 0.0, "rain_p90": 2.5, "blocks": [{"name": "madrugada", "prob": 20.0}, {"name": "mañana", "prob": 2.0}, {"name": "tarde", "prob": 2.0}, {"name": "noche", "prob": 5.0}], "wind_max": 22.0, "gust_max": 43.0, "wind_dir": 181.0, "confidence": "baja"}, {"date": "2026-12-08", "n_members": 82, "tmax": 29.0, "tmax_p10": 24.9, "tmax_p90": 32.9, "tmin": 16.6, "tmin_p10": 14.3, "tmin_p90": 20.8, "rain_prob": 27.0, "rain_mm": 0.0, "rain_p90": 3.4, "blocks": [{"name": "madrugada", "prob": 9.0}, {"name": "mañana", "prob": 10.0}, {"name": "tarde", "prob": 16.0}, {"name": "noche", "prob": 20.0}], "wind_max": 17.0, "gust_max": 38.0, "wind_dir": 108.0, "confidence": "baja"}, {"date": "2026-12-09", "n_members": 82, "tmax": 28.4, "tmax_p10": 24.7, "tmax_p90": 31.7, "tmin": 19.4, "tmin_p10": 16.9, "tmin_p90": 20.7, "rain_prob": 70.0, "rain_mm": 3.2, "rain_p90": 11.9, "blocks": [{"name": "madrugada", "prob": 33.0}, {"name": "mañana", "prob": 43.0}, {"name": "tarde", "prob": 44.0}, {"name": "noche", "prob": 38.0}], "wind_max": 20.0, "gust_max": 40.0, "wind_dir": 72.0, "confidence": "baja"}, {"date": "2026-12-10", "n_members": 82, "tmax": 26.8, "tmax_p10": 24.3, "tmax_p90": 30.7, "tmin": 19.1, "tmin_p10": 17.3, "tmin_p90": 20.7, "rain_prob": 71.0, "rain_mm": 3.6, "rain_p90": 17.5, "blocks": [{"name": "madrugada", "prob": 37.0}, {"name": "mañana", "prob": 50.0}, {"name": "tarde", "prob": 48.0}, {"name": "noche", "prob": 38.0}], "wind_max": 18.0, "gust_max": 37.0, "wind_dir": 152.0, "confidence": "baja"}, {"date": "2026-12-11", "n_members": 82, "tmax": 25.8, "tmax_p10": 22.5, "tmax_p90": 30.6, "tmin": 18.8, "tmin_p10": 16.3, "tmin_p90": 20.5, "rain_prob": 49.0, "rain_mm": 0.9, "rain_p90": 12.2, "blocks": [{"name": "madrugada", "prob": 30.0}, {"name": "mañana", "prob": 35.0}, {"name": "tarde", "prob": 34.0}, {"name": "noche", "prob": 22.0}], "wind_max": 19.0, "gust_max": 38.0, "wind_dir": 153.0, "confidence": "baja"}, {"date": "2026-12-12", "n_members": 82, "tmax": 22.5, "tmax_p10": 19.3, "tmax_p90": 26.3, "tmin": 17.8, "tmin_p10": 15.2, "tmin_p90": 19.9, "rain_prob": 43.0, "rain_mm": 0.5, "rain_p90": 11.8, "blocks": [{"name": "madrugada", "prob": 26.0}, {"name": "mañana", "prob": 24.0}, {"name": "tarde", "prob": 33.0}, {"name": "noche", "prob": 23.0}], "wind_max": 23.0, "gust_max": 42.0, "wind_dir": 152.0, "confidence": "baja"}, {"date": "2026-12-13", "n_members": 82, "tmax": 21.4, "tmax_p10": 18.6, "tmax_p90": 26.0, "tmin": 17.0, "tmin_p10": 13.9, "tmin_p90": 18.9, "rain_prob": 37.0, "rain_mm": 0.4, "rain_p90": 5.2, "blocks": [{"name": "madrugada", "prob": 18.0}, {"name": "mañana", "prob": 21.0}, {"name": "tarde", "prob": 27.0}, {"name": "noche", "prob": 17.0}], "wind_max": 24.0, "gust_max": 41.0, "wind_dir": 133.0, "confidence": "baja"}, {"date": "2026-12-14", "n_members": 82, "tmax": 21.5, "tmax_p10": 18.7, "tmax_p90": 26.7, "tmin": 16.6, "tmin_p10": 13.2, "tmin_p90": 19.7, "rain_prob": 28.0, "rain_mm": 0.0, "rain_p90": 6.9, "blocks": [{"name": "madrugada", "prob": 15.0}, {"name": "mañana", "prob": 20.0}, {"name": "tarde", "prob": 23.0}, {"name": "noche", "prob": 11.0}], "wind_max": 22.0, "gust_max": 41.0, "wind_dir": 123.0, "confidence": "baja"}, {"date": "2026-12-15", "n_members": 82, "tmax": 22.3, "tmax_p10": 20.0, "tmax_p90": 27.5, "tmin": 16.8, "tmin_p10": 13.0, "tmin_p90": 20.0, "rain_prob": 32.0, "rain_mm": 0.2, "rain_p90": 6.5, "blocks": [{"name": "madrugada", "prob": 11.0}, {"name": "mañana", "prob": 15.0}, {"name": "tarde", "prob": 23.0}, {"name": "noche", "prob": 21.0}], "wind_max": 22.0, "gust_max": 42.0, "wind_dir": 120.0, "confidence": "baja"}]}, "la_paloma": {"name": "La Paloma (Rocha)", "models": ["ecmwf_ifs025", "gfs_seamless"], "days": [{"date": "2026-12-02", "n_members": 82, "tmax": 19.8, "tmax_p10": 19.0, "tmax_p90": 20.2, "tmin": 12.6, "tmin_p10": 11.2, "tmin_p90": 13.2, "rain_prob": 90.0, "rain_mm": 2.3, "rain_p90": 4.1, "blocks": [{"name": "madrugada", "prob": 83.0}, {"name": "mañana", "prob": 71.0}, {"name": "tarde", "prob": 9.0}, {"name": "noche", "prob": 0.0}], "wind_max": 41.0, "gust_max": 66.0, "wind_dir": 197.0, "confidence": "alta"}, {"date": "2026-12-03", "n_members": 82, "tmax": 19.3, "tmax_p10": 18.4, "tmax_p90": 20.4, "tmin": 11.1, "tmin_p10": 9.1, "tmin_p90": 12.0, "rain_prob": 0.0, "rain_mm": 0.0, "rain_p90": 0.0, "blocks": [{"name": "madrugada", "prob": 0.0}, {"name": "mañana", "prob": 0.0}, {"name": "tarde", "prob": 0.0}, {"name": "noche", "prob": 0.0}], "wind_max": 26.0, "gust_max": 43.0, "wind_dir": 210.0, "confidence": "alta"}, {"date": "2026-12-04", "n_members": 82, "tmax": 26.3, "tmax_p10": 25.5, "tmax_p90": 27.4, "tmin": 10.4, "tmin_p10": 9.4, "tmin_p90": 11.5, "rain_prob": 0.0, "rain_mm": 0.0, "rain_p90": 0.1, "blocks": [{"name": "madrugada", "prob": 0.0}, {"name": "mañana", "prob": 0.0}, {"name": "tarde", "prob": 0.0}, {"name": "noche", "prob": 0.0}], "wind_max": 19.0, "gust_max": 36.0, "wind_dir": 239.0, "confidence": "alta"}, {"date": "2026-12-05", "n_members": 82, "tmax": 28.4, "tmax_p10": 27.4, "tmax_p90": 29.6, "tmin": 14.4, "tmin_p10": 12.7, "tmin_p90": 15.5, "rain_prob": 0.0, "rain_mm": 0.0, "rain_p90": 0.0, "blocks": [{"name": "madrugada", "prob": 0.0}, {"name": "mañana", "prob": 0.0}, {"name": "tarde", "prob": 0.0}, {"name": "noche", "prob": 0.0}], "wind_max": 17.0, "gust_max": 37.0, "wind_dir": 40.0, "confidence": "alta"}, {"date": "2026-12-06", "n_members": 82, "tmax": 28.2, "tmax_p10": 26.9, "tmax_p90": 30.7, "tmin": 16.5, "tmin_p10": 14.6, "tmin_p90": 18.0, "rain_prob": 17.0, "rain_mm": 0.1, "rain_p90": 1.4, "blocks": [{"name": "madrugada", "prob": 4.0}, {"name": "mañana", "prob": 7.0}, {"name": "tarde", "prob": 16.0}, {"name": "noche", "prob": 7.0}], "wind_max": 19.0, "gust_max": 39.0, "wind_dir": 3.0, "confidence": "media"}, {"date": "2026-12-07", "n_members": 82, "tmax": 28.1, "tmax_p10": 24.9, "tmax_p90": 32.8, "tmin": 17.0, "tmin_p10": 15.3, "tmin_p90": 18.3, "rain_prob": 18.0, "rain_mm": 0.2, "rain_p90": 2.4, "blocks": [{"name": "madrugada", "prob": 7.0}, {"name": "mañana", "prob": 15.0}, {"name": "tarde", "prob": 10.0}, {"name": "noche", "prob": 2.0}], "wind_max": 24.0, "gust_max": 44.0, "wind_dir": 201.0, "confidence": "baja"}, {"date": "2026-12-08", "n_members": 82, "tmax": 25.6, "tmax_p10": 22.6, "tmax_p90": 30.4, "tmin": 16.4, "tmin_p10": 14.1, "tmin_p90": 18.6, "rain_prob": 15.0, "rain_mm": 0.0, "rain_p90": 1.6, "blocks": [{"name": "madrugada", "prob": 4.0}, {"name": "mañana", "prob": 2.0}, {"name": "tarde", "prob": 9.0}, {"name": "noche", "prob": 12.0}], "wind_max": 21.0, "gust_max": 39.0, "wind_dir": 89.0, "confidence": "baja"}, {"date": "2026-12-09", "n_members": 82, "tmax": 26.6, "tmax_p10": 23.6, "tmax_p90": 30.0, "tmin": 17.6, "tmin_p10": 14.9, "tmin_p90": 19.0, "rain_prob": 52.0, "rain_mm": 1.2, "rain_p90": 12.7, "blocks": [{"name": "madrugada", "prob": 17.0}, {"name": "mañana", "prob": 30.0}, {"name": "tarde", "prob": 43.0}, {"name": "noche", "prob": 38.0}], "wind_max": 22.0, "gust_max": 40.0, "wind_dir": 60.0, "confidence": "baja"}, {"date": "2026-12-10", "n_members": 82, "tmax": 25.8, "tmax_p10": 23.5, "tmax_p90": 29.3, "tmin": 18.0, "tmin_p10": 16.1, "tmin_p90": 19.6, "rain_prob": 79.0, "rain_mm": 3.5, "rain_p90": 19.2, "blocks": [{"name": "madrugada", "prob": 27.0}, {"name": "mañana", "prob": 44.0}, {"name": "tarde", "prob": 61.0}, {"name": "noche", "prob": 48.0}], "wind_max": 21.0, "gust_max": 41.0, "wind_dir": 100.0, "confidence": "media"}, {"date": "2026-12-11", "n_members": 82, "tmax": 24.7, "tmax_p10": 21.6, "tmax_p90": 28.9, "tmin": 17.6, "tmin_p10": 15.6, "tmin_p90": 20.1, "rain_prob": 56.0, "rain_mm": 2.0, "rain_p90": 20.3, "blocks": [{"name": "madrugada", "prob": 41.0}, {"name": "mañana", "prob": 38.0}, {"name": "tarde", "prob": 34.0}, {"name": "noche", "prob": 24.0}], "wind_max": 19.0, "gust_max": 37.0, "wind_dir": 151.0, "confidence": "baja"}, {"date": "2026-12-12", "n_members": 82, "tmax": 22.2, "tmax_p10": 19.6, "tmax_p90": 25.3, "tmin": 17.0, "tmin_p10": 14.5, "tmin_p90": 19.2, "rain_prob": 44.0, "rain_mm": 0.8, "rain_p90": 6.8, "blocks": [{"name": "madrugada", "prob": 20.0}, {"name": "mañana", "prob": 21.0}, {"name": "tarde", "prob": 32.0}, {"name": "noche", "prob": 18.0}], "wind_max": 23.0, "gust_max": 41.0, "wind_dir": 155.0, "confidence": "media"}, {"date": "2026-12-13", "n_members": 82, "tmax": 21.2, "tmax_p10": 18.6, "tmax_p90": 24.8, "tmin": 15.9, "tmin_p10": 13.6, "tmin_p90": 18.7, "rain_prob": 32.0, "rain_mm": 0.4, "rain_p90": 5.2, "blocks": [{"name": "madrugada", "prob": 15.0}, {"name": "mañana", "prob": 18.0}, {"name": "tarde", "prob": 23.0}, {"name": "noche", "prob": 16.0}], "wind_max": 24.0, "gust_max": 42.0, "wind_dir": 140.0, "confidence": "baja"}, {"date": "2026-12-14", "n_members": 82, "tmax": 20.9, "tmax_p10": 19.0, "tmax_p90": 24.2, "tmin": 16.0, "tmin_p10": 12.5, "tmin_p90": 18.8, "rain_prob": 38.0, "rain_mm": 0.3, "rain_p90": 8.1, "blocks": [{"name": "madrugada", "prob": 13.0}, {"name": "mañana", "prob": 18.0}, {"name": "tarde", "prob": 27.0}, {"name": "noche", "prob": 20.0}], "wind_max": 22.0, "gust_max": 40.0, "wind_dir": 119.0, "confidence": "media"}, {"date": "2026-12-15", "n_members": 82, "tmax": 21.4, "tmax_p10": 19.6, "tmax_p90": 26.2, "tmin": 15.8, "tmin_p10": 12.1, "tmin_p90": 18.7, "rain_prob": 39.0, "rain_mm": 0.4, "rain_p90": 8.0, "blocks": [{"name": "madrugada", "prob": 12.0}, {"name": "mañana", "prob": 24.0}, {"name": "tarde", "prob": 29.0}, {"name": "noche", "prob": 18.0}], "wind_max": 22.0, "gust_max": 40.0, "wind_dir": 107.0, "confidence": "baja"}]}}};
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DOW = ['do','lu','ma','mi','ju','vi','sá'];
+const DOWL = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MON = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const CARD = ['N','NE','E','SE','S','SO','O','NO'];
+const card = d => d == null ? '' : CARD[Math.round(d / 45) % 8];
+const dt = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+let locId = null, sel = 0;
+const svg = $('#svg'), fig = $('#fig');
+
+if (!DATA || !DATA.locations || !Object.keys(DATA.locations).length) {
+  $('#upd').textContent = 'Todavía no hay datos de pronóstico.';
+} else {
+  const g = new Date(DATA.generated_at);
+  $('#upd').textContent = 'Actualizado ' + g.toLocaleString('es-UY', {weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'});
+  const ids = Object.keys(DATA.locations);
+  let saved = null; try { saved = localStorage.getItem('clima-loc'); } catch (e) {}
+  locId = ids.includes(location.hash.slice(1)) ? location.hash.slice(1) : (ids.includes(saved) ? saved : ids[0]);
+  $('#tabs').innerHTML = ids.map(id => `<button role="tab" id="t-${esc(id)}" data-id="${esc(id)}">${esc(DATA.locations[id].name.replace(' - World Trade Center',' · WTC'))}</button>`).join('');
+  $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setLoc(b.dataset.id); });
+  setLoc(locId);
+}
+
+function setLoc(id) {
+  locId = id; sel = 0;
+  try { localStorage.setItem('clima-loc', id); } catch (e) {}
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.id === id));
+  $('#ttl').textContent = DATA.locations[id].name;
+  draw(); detail(); accuracy();
+}
+
+function draw() {
+  if (!locId) return;
+  const D = DATA.locations[locId].days, n = D.length;
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W || !n) return;
+  const cw = W / n, small = W < 520;
+  const top = 34, chartB = H - 150;
+  const lo = Math.min(...D.map(d => d.tmin_p10)) - 2, hi = Math.max(...D.map(d => d.tmax_p90)) + 3;
+  const y = v => top + 22 + (hi - v) / (hi - lo) * (chartB - top - 44);
+  const x = i => cw * i + cw / 2;
+  const band = (a, b) => D.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(d[a])}`).join('') + D.map((d, i) => `L${x(n-1-i)},${y(D[n-1-i][b])}`).join('') + 'Z';
+  const line = k => D.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(d[k])}`).join('');
+  const fs = small ? 12 : 14;
+  let s = '';
+  D.forEach((d, i) => {
+    const dd = dt(d.date), we = dd.getDay() === 0 || dd.getDay() === 6;
+    if (i === sel) s += `<rect x="${cw*i+1}" y="0" width="${cw-2}" height="${H}" rx="8" fill="var(--sel)"/>`;
+    else if (we) s += `<rect x="${cw*i}" y="0" width="${cw}" height="${H}" fill="var(--line)" opacity=".35"/>`;
+    s += `<text x="${x(i)}" y="18" text-anchor="middle" font-size="${fs+1}" font-weight="${i===sel?700:500}" fill="var(--ink)">${i===0?'hoy':DOW[dd.getDay()]}</text>`;
+    s += `<text x="${x(i)}" y="32" text-anchor="middle" font-size="12" fill="var(--mut)">${dd.getDate()}</text>`;
+  });
+  s += `<path d="${band('tmax_p90','tmax_p10')}" fill="var(--maxb)"/><path d="${band('tmin_p90','tmin_p10')}" fill="var(--minb)"/>`;
+  s += `<path d="${line('tmax')}" fill="none" stroke="var(--max)" stroke-width="2"/><path d="${line('tmin')}" fill="none" stroke="var(--min)" stroke-width="2"/>`;
+  D.forEach((d, i) => {
+    s += `<circle class="pt" cx="${x(i)}" cy="${y(d.tmax)}" r="${i===sel?6:4}" fill="var(--max)"/><text x="${x(i)}" y="${y(d.tmax)-10}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="var(--max)">${Math.round(d.tmax)}</text>`;
+    s += `<circle class="pt" cx="${x(i)}" cy="${y(d.tmin)}" r="${i===sel?6:4}" fill="var(--min)"/><text x="${x(i)}" y="${y(d.tmin)+20}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="var(--min)">${Math.round(d.tmin)}</text>`;
+    // Lluvia: barra de probabilidad
+    const rb = chartB + 8, rh = 52, ph = rh * d.rain_prob / 100;
+    s += `<rect x="${x(i)-cw*0.3}" y="${rb}" width="${cw*0.6}" height="${rh}" rx="4" fill="var(--line)"/>`;
+    s += `<rect x="${x(i)-cw*0.3}" y="${rb+rh-ph}" width="${cw*0.6}" height="${ph}" rx="4" fill="var(--rain)"/>`;
+    s += `<text x="${x(i)}" y="${rb+rh+15}" text-anchor="middle" font-size="${small?11:12}" fill="var(--rain)" font-weight="600">${d.rain_prob}${small?'':'%'}</text>`;
+    // Viento
+    if (d.wind_dir != null) {
+      const wy = rb + rh + 38, a = (d.wind_dir + 180) % 360;
+      s += `<g transform="translate(${x(i)},${wy}) rotate(${a})"><path d="M0,-9 L5,4 L0,1 L-5,4Z" fill="var(--ink)"/></g>`;
+      s += `<text x="${x(i)}" y="${wy+24}" text-anchor="middle" font-size="12" fill="var(--mut)">${d.wind_max}</text>`;
+    }
+    const cy = H - 8, col = d.confidence === 'alta' ? '#2e9e5b' : d.confidence === 'media' ? '#e0a100' : '#d43a2f';
+    s += `<circle cx="${x(i)}" cy="${cy}" r="4" fill="${col}"/>`;
+  });
+  if (!small) s += `<text x="4" y="${H-150+4}" font-size="12" fill="var(--mut)">lluvia</text><text x="4" y="${H-40}" font-size="12" fill="var(--mut)">km/h</text>`;
+  svg.innerHTML = s;
+}
+const ro = new ResizeObserver(draw); ro.observe(svg);
+
+fig.addEventListener('click', e => {
+  if (!locId) return;
+  const n = DATA.locations[locId].days.length, r = svg.getBoundingClientRect();
+  sel = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / (r.width / n))));
+  draw(); detail();
+});
+fig.addEventListener('keydown', e => {
+  if (!locId) return;
+  const n = DATA.locations[locId].days.length;
+  if (e.key === 'ArrowRight') sel = Math.min(n - 1, sel + 1); else if (e.key === 'ArrowLeft') sel = Math.max(0, sel - 1); else return;
+  e.preventDefault(); draw(); detail();
+});
+
+function detail() {
+  const d = DATA.locations[locId].days[sel]; if (!d) return;
+  const dd = dt(d.date);
+  const when = sel === 0 ? 'Hoy' : sel === 1 ? 'Mañana' : DOWL[dd.getDay()][0].toUpperCase() + DOWL[dd.getDay()].slice(1);
+  $('#det').innerHTML = `
+   <div class="top"><h2 style="padding:10px 0 0">${esc(when)} ${dd.getDate()} de ${MON[dd.getMonth()]}</h2>
+    <span class="conf c-${esc(d.confidence)}">Confianza ${esc(d.confidence)}</span></div>
+   <div class="top" style="margin-top:6px"><span class="big"><span class="mx">${Math.round(d.tmax)}°</span> / <span class="mn">${Math.round(d.tmin)}°</span></span>
+    <span class="note">Máxima probable entre ${d.tmax_p10} y ${d.tmax_p90} °C · mínima entre ${d.tmin_p10} y ${d.tmin_p90} °C</span></div>
+   <div class="rows">
+    <div class="box"><b>Lluvia</b><span>${d.rain_prob}% de probabilidad</span><div class="note">Cantidad típica ${d.rain_mm} mm · en un escenario húmedo hasta ${d.rain_p90} mm</div></div>
+    <div class="box"><b>Viento</b><span>${d.wind_max ?? '–'} km/h del ${card(d.wind_dir)}</span><div class="note">Rachas de hasta ${d.gust_max ?? '–'} km/h</div></div>
+    <div class="box"><b>¿A qué hora llovería?</b><div class="blk">${d.blocks.map(b => `<div><div class="bar"><i style="height:${b.prob}%"></i></div>${esc(b.name)}<br><b style="display:inline;color:var(--ink)">${b.prob}%</b></div>`).join('')}</div></div>
+   </div>
+   <p class="note">Basado en ${d.n_members} escenarios (${esc(DATA.locations[locId].models.join(' + '))}).</p>`;
+}
+
+function accuracy() {
+  const A = DATA.accuracy && DATA.accuracy[locId];
+  if (!A || !A.length) { $('#acc').hidden = true; return; }
+  $('#acc').hidden = false;
+  $('#acct').innerHTML = `<table><thead><tr><th>Variable</th><th>a 1 día</th><th>a 3 días</th><th>a 7 días</th></tr></thead><tbody>${
+    A.map(r => `<tr><td>${esc(r.label)}</td><td>${esc(r.d1)}</td><td>${esc(r.d3)}</td><td>${esc(r.d7)}</td></tr>`).join('')}</tbody></table>`;
+}
+}
+</script>
+</body>
+</html>
