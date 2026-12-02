@@ -13,15 +13,16 @@ import time
 import numpy as np
 import pandas as pd
 
-from config import (BACKTEST_START, LEAD_DAYS, LOCATIONS, MODELS, RAIN_DAY_MM,
-                    RAIN_HOUR_MM, STATIONS, TZ)
+from config import (BACKTEST_START, LEAD_DAYS, LOCATIONS, MODELS, RAIN_6H_MM,
+                    RAIN_DAY_MM, STATIONS, TZ)
+import ogimet
 from forecasts_archive import QuotaExceeded, cached_months, load_model
 from observations import load_station
 
 REPORTS = pathlib.Path("reports")
 DATA = pathlib.Path("data/backtest")
 ENS = "promedio_modelos"
-DOWNLOAD_BUDGET_S = 80 * 60  # deja margen dentro del límite de 2 h de GitHub
+DOWNLOAD_BUDGET_S = 70 * 60  # deja margen dentro del límite de 2 h de GitHub
 
 
 # ---------- utilidades ----------
@@ -59,8 +60,10 @@ def daily(series, how, min_hours=20):
 
 
 # ---------- métricas ----------
-def metrics_for(obs, fc, model, lead):
+def metrics_for(obs, fc_full, model, lead, periods=None, synop=None):
+    """obs: horario observado; fc_full: pronóstico horario completo del modelo."""
     out = []
+    fc = fc_full.reindex(obs.index)
 
     def add(var, metric, value, n):
         out.append({"model": model, "lead_days": lead, "variable": var,
@@ -76,25 +79,58 @@ def metrics_for(obs, fc, model, lead):
             add(var, "sesgo_C", e.mean(), len(e))
             add(var, "dentro_2C_%", 100 * (e.abs() <= 2).mean(), len(e))
 
-    # Lluvia diaria
-    o = daily(obs["precipitation"], "sum")
-    f = daily(fc["precipitation"], "sum")
-    both = pd.concat([o, f], axis=1, keys=["o", "f"]).dropna()
-    if len(both):
-        add("lluvia_dia", "error_medio_abs_mm", (both.f - both.o).abs().mean(), len(both))
-        add("lluvia_dia", "sesgo_mm", (both.f - both.o).mean(), len(both))
-        for k, v in contingency(both.f >= RAIN_DAY_MM, both.o >= RAIN_DAY_MM).items():
-            if k != "n":
-                add("lluvia_si_no", k, v, len(both))
+    # Temperaturas extremas informadas por INUMET en el SYNOP (sección 333).
+    # Supuesto (práctica de la Región III de la OMM, no verificado para Uruguay):
+    # máxima en el mensaje de 00 UTC (período 12–00 UTC) y mínima en el de 12 UTC (00–12 UTC).
+    if synop is not None and not synop.empty:
+        ft = fc_full["temperature_2m"]
+        for var, col, hour, how in (("temp_max_synop", "tmax", 0, "max"), ("temp_min_synop", "tmin", 12, "min")):
+            if col not in synop:
+                continue
+            o = synop[col].dropna()
+            o = o[o.index.hour == hour]
+            f = getattr(ft.rolling(12, min_periods=11), how)().reindex(o.index)
+            e = (f - o).dropna()
+            if len(e):
+                add(var, "error_medio_abs_C", e.abs().mean(), len(e))
+                add(var, "sesgo_C", e.mean(), len(e))
 
-    # Momento de la lluvia: bloques de 3 horas
-    o3 = obs["precipitation"].resample("3h").sum(min_count=2)
-    f3 = fc["precipitation"].resample("3h").sum(min_count=2)
-    b3 = pd.concat([o3, f3], axis=1, keys=["o", "f"]).dropna()
-    if len(b3):
-        for k, v in contingency(b3.f >= RAIN_HOUR_MM, b3.o >= RAIN_HOUR_MM).items():
-            if k != "n":
-                add("lluvia_horario_3h", k, v, len(b3))
+    fp = fc_full["precipitation"]
+    if periods is not None and not periods.empty:
+        # Lluvia por períodos informados en el SYNOP: se suma el pronóstico horario
+        # exactamente sobre la misma ventana que midió la estación.
+        for hours, var, thr in ((24, "lluvia_si_no", RAIN_DAY_MM), (6, "lluvia_horario_6h", RAIN_6H_MM)):
+            p = periods[periods["hours"] == hours]
+            if p.empty:
+                continue
+            f = fp.rolling(hours, min_periods=hours - 1).sum().reindex(p["end"]).to_numpy()
+            both = pd.DataFrame({"o": p["mm"].to_numpy(), "f": f}).dropna()
+            if both.empty:
+                continue
+            if hours == 24:
+                add("lluvia_dia", "error_medio_abs_mm", (both.f - both.o).abs().mean(), len(both))
+                add("lluvia_dia", "sesgo_mm", (both.f - both.o).mean(), len(both))
+            for k, v in contingency(both.f >= thr, both.o >= thr).items():
+                if k != "n":
+                    add(var, k, v, len(both))
+    else:
+        # Respaldo: lluvia horaria (Meteostat, hasta fines de 2025)
+        o = daily(obs["precipitation"], "sum")
+        f = daily(fc["precipitation"], "sum")
+        both = pd.concat([o, f], axis=1, keys=["o", "f"]).dropna()
+        if len(both):
+            add("lluvia_dia", "error_medio_abs_mm", (both.f - both.o).abs().mean(), len(both))
+            add("lluvia_dia", "sesgo_mm", (both.f - both.o).mean(), len(both))
+            for k, v in contingency(both.f >= RAIN_DAY_MM, both.o >= RAIN_DAY_MM).items():
+                if k != "n":
+                    add("lluvia_si_no", k, v, len(both))
+        o6 = obs["precipitation"].resample("6h").sum(min_count=5)
+        f6 = fc["precipitation"].resample("6h").sum(min_count=5)
+        b6 = pd.concat([o6, f6], axis=1, keys=["o", "f"]).dropna()
+        if len(b6):
+            for k, v in contingency(b6.f >= RAIN_6H_MM, b6.o >= RAIN_6H_MM).items():
+                if k != "n":
+                    add("lluvia_horario_6h", k, v, len(b6))
 
     # Viento
     for var in ("wind_speed_10m", "wind_gusts_10m"):
@@ -118,6 +154,13 @@ def run(start, end):
     DATA.mkdir(parents=True, exist_ok=True)
     all_rows, coverage = [], []
 
+    # Fase 0: observaciones SYNOP de INUMET vía Ogimet (25 min como máximo)
+    t_obs = time.time()
+    for code in sorted({STATIONS[st]["synop"] for l in LOCATIONS.values()
+                        for st in l["obs_stations"] if STATIONS[st].get("synop")}):
+        ogimet.load(code, start, end, deadline=t_obs + 25 * 60)
+        print(f"synop {code}: listo", flush=True)
+
     # Fase 1: descargar lo que falte (se corta si se agota el cupo de Open-Meteo)
     quota_msg = None
     t0 = time.time()
@@ -130,7 +173,7 @@ def run(start, end):
                 print(f"[tiempo] {quota_msg}; se retoma en la próxima ejecución", flush=True)
                 break
             try:
-                load_model(loc_id, loc["lat"], loc["lon"], m, start, end)
+                load_model(loc_id, loc["lat"], loc["lon"], m, start, end, deadline=t0 + DOWNLOAD_BUDGET_S)
                 print(f"descargado: {loc_id} {m}", flush=True)
             except QuotaExceeded as e:
                 quota_msg = str(e)
@@ -172,9 +215,15 @@ def run(start, end):
 
         merged = []
         for st in loc["obs_stations"]:
-            obs = load_station(st, start, end)
+            obs, periods = load_station(st, start, end)
+            synop = ogimet.load(STATIONS[st]["synop"], start, end) if STATIONS[st].get("synop") else None
             n_h = len(obs)
             cov = {c: int(obs[c].notna().sum()) if c in obs else 0 for c in obs.columns}
+            cov["lluvia_24h_periodos"] = int((periods["hours"] == 24).sum()) if not periods.empty else 0
+            cov["lluvia_6h_periodos"] = int((periods["hours"] == 6).sum()) if not periods.empty else 0
+            if not periods.empty:
+                cov["lluvia_desde"] = str(periods["end"].min().date())
+                cov["lluvia_hasta"] = str(periods["end"].max().date())
             coverage.append({"location": loc_id, "station": st,
                              "station_name": STATIONS[st]["name"], "hours": n_h, **cov})
             print(f"  obs {st} ({STATIONS[st]['name']}): {n_h} horas; {cov}")
@@ -188,8 +237,8 @@ def run(start, end):
                         ["temperature_2m", "precipitation", "wind_speed_10m",
                          "wind_direction_10m", "wind_gusts_10m"]
                     })
-                    fc = fc.reindex(obs.index)
-                    for r in metrics_for(obs, fc, m, lead):
+                    fc = fc.asfreq("h")
+                    for r in metrics_for(obs, fc, m, lead, periods, synop):
                         all_rows.append({"location": loc_id, "station": st, **r})
 
         for m, df in models.items():
@@ -209,7 +258,10 @@ KEY = [
     ("temp_min", "error_medio_abs_C", "Temperatura mínima — error medio (°C)", True),
     ("lluvia_si_no", "acierto_%", "¿Llueve ese día? (≥1 mm) — % de días acertados", False),
     ("lluvia_si_no", "falsas_alarmas_%", "Lluvia — % de falsas alarmas", True),
-    ("lluvia_horario_3h", "CSI_%", "Momento de la lluvia (bloques de 3 h) — índice CSI %", False),
+    ("lluvia_horario_6h", "CSI_%", "Momento de la lluvia (períodos de 6 h) — índice CSI %", False),
+    ("lluvia_dia", "error_medio_abs_mm", "Lluvia en 24 h — error medio (mm)", True),
+    ("temp_max_synop", "error_medio_abs_C", "Máxima informada por INUMET — error medio (°C)", True),
+    ("temp_min_synop", "error_medio_abs_C", "Mínima informada por INUMET — error medio (°C)", True),
     ("viento_kmh", "error_medio_abs_kmh", "Velocidad del viento — error medio (km/h)", True),
     ("direccion_viento", "error_medio_grados", "Dirección del viento — error medio (grados)", True),
     ("rachas_kmh", "error_medio_abs_kmh", "Rachas — error medio (km/h)", True),

@@ -18,12 +18,18 @@ LOCATIONS = {
 }
 
 # Estaciones de observación
+# source: fuente principal de temperatura y viento.
+# synop: estación SYNOP de INUMET (vía Ogimet) para lluvia y para completar huecos.
+# meteostat: respaldo histórico (Meteostat dejó de actualizarse a fines de 2025).
 STATIONS = {
-    "SUMU": {"name": "Carrasco (aeropuerto)", "source": "iem", "meteostat": "86580"},
-    "SULS": {"name": "Laguna del Sauce (aeropuerto)", "source": "iem", "meteostat": "86586"},
-    "86585": {"name": "Prado (INUMET)", "source": "meteostat"},
-    "86565": {"name": "Rocha (INUMET)", "source": "meteostat"},
+    "SUMU": {"name": "Carrasco (aeropuerto)", "source": "iem", "synop": "86580", "meteostat": "86580"},
+    "SULS": {"name": "Laguna del Sauce (aeropuerto)", "source": "iem"},
+    "86585": {"name": "Prado (INUMET)", "source": "synop", "synop": "86585", "meteostat": "86585"},
+    "86565": {"name": "Rocha (INUMET)", "source": "synop", "synop": "86565", "meteostat": "86565"},
 }
+
+# Umbral de lluvia para períodos de 6 horas (mm)
+RAIN_6H_MM = 0.5
 
 # Modelos de Open-Meteo a comparar
 MODELS = [

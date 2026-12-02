@@ -93,12 +93,18 @@ def fetch_month(loc_id, lat, lon, model, period, end_limit):
     return df
 
 
-def load_model(loc_id, lat, lon, model, start, end):
-    """DataFrame horario UTC con columnas <var>_d<lead>. Puede lanzar QuotaExceeded."""
+def load_model(loc_id, lat, lon, model, start, end, deadline=None):
+    """DataFrame horario UTC con columnas <var>_d<lead>. Puede lanzar QuotaExceeded.
+
+    deadline: momento (time.time()) a partir del cual no se descarga nada nuevo.
+    """
     parts = []
     # Del mes más reciente hacia atrás: si el cupo se corta, quedan los meses más relevantes
     fails = 0
     for p in reversed(list(_months(start, end))):
+        cached = (CACHE / loc_id / model / f"{p}.csv.gz").exists()
+        if deadline and not cached and time.time() > deadline:
+            raise QuotaExceeded("tope de tiempo de descarga alcanzado")
         try:
             df = fetch_month(loc_id, lat, lon, model, p, end)
             fails = 0

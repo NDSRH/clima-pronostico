@@ -93,7 +93,14 @@ def _meteostat(wmo, start, end):
 
 
 def load_station(code, start, end):
-    """Serie horaria combinada para una estación."""
+    """Devuelve (serie horaria, períodos de lluvia) para una estación.
+
+    Serie horaria: temperatura, viento, dirección y rachas en UTC; la columna
+    precipitation trae lluvia horaria solo cuando existe (Meteostat histórico).
+    Períodos de lluvia: DataFrame (end, hours, mm) de los SYNOP de INUMET.
+    """
+    import ogimet  # import local para no crear ciclos
+
     meta = STATIONS[code]
     frames = []
     if meta["source"] == "iem":
@@ -101,15 +108,22 @@ def load_station(code, start, end):
             frames.append(_iem(code, start, end))
         except Exception as e:  # noqa: BLE001
             print(f"[iem] {code}: {e}", file=sys.stderr)
-        if meta.get("meteostat"):
-            frames.append(_meteostat(meta["meteostat"], start, end))
-    else:
-        frames.append(_meteostat(code, start, end))
+    synop = pd.DataFrame()
+    if meta.get("synop"):
+        synop = ogimet.load(meta["synop"], start, end)
+        frames.append(ogimet.hourly(synop))
+    if meta.get("meteostat"):
+        frames.append(_meteostat(meta["meteostat"], start, end))
     frames = [f for f in frames if not f.empty]
     if not frames:
-        return pd.DataFrame(columns=COLS_OUT)
-    out = frames[0]
-    for f in frames[1:]:
-        out = out.combine_first(f)  # completa huecos con la segunda fuente
-    out = out[~out.index.duplicated()].sort_index()
-    return out[COLS_OUT]
+        hourly = pd.DataFrame(columns=COLS_OUT)
+    else:
+        hourly = frames[0]
+        for f in frames[1:]:
+            hourly = hourly.combine_first(f)  # completa huecos con la fuente siguiente
+        hourly = hourly[~hourly.index.duplicated()].sort_index()[COLS_OUT]
+    periods = ogimet.precip_periods(synop)
+    if not periods.empty:
+        s, e = pd.Timestamp(start, tz="UTC"), pd.Timestamp(end, tz="UTC") + pd.Timedelta(days=1)
+        periods = periods[(periods["end"] >= s) & (periods["end"] <= e)]
+    return hourly, periods
