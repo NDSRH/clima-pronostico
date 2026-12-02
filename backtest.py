@@ -294,6 +294,7 @@ def write_summary(met, cov, mcov, quota_msg, start, end):
             lines.append("")
     (REPORTS / "backtest_summary.md").write_text("\n".join(lines), encoding="utf-8")
     write_accuracy(met)
+    write_bias(met)
 
 
 ACC_ROWS = [
@@ -329,3 +330,22 @@ if __name__ == "__main__":
     start = sys.argv[1] if len(sys.argv) > 1 else BACKTEST_START
     end = sys.argv[2] if len(sys.argv) > 2 else (pd.Timestamp.utcnow() - pd.Timedelta(days=2)).date().isoformat()
     run(start, end)
+
+
+def write_bias(met):
+    """Sesgo medio por modelo y anticipación, para corregir el pronóstico (reports/bias.json)."""
+    import json
+    from config import BIAS_STATION
+    want = {"temp_max": "sesgo_C", "temp_min": "sesgo_C", "viento_kmh": "sesgo_kmh"}
+    out = {}
+    for loc_id, st in BIAS_STATION.items():
+        if not st:
+            out[loc_id] = None
+            continue
+        d = {}
+        for var, metric in want.items():
+            t = met[(met.location == loc_id) & (met.station == st) & (met.variable == var) & (met.metric == metric)]
+            for r in t.itertuples():
+                d.setdefault(r.model, {}).setdefault(var, {})[str(int(r.lead_days))] = round(float(r.value), 2)
+        out[loc_id] = {"station": st, "station_name": STATIONS[st]["name"], "models": d}
+    (REPORTS / "bias.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -16,7 +16,8 @@
 --bg:light-dark(#eef2f6,#0e1620);--card:light-dark(#fff,#16212d);--ink:light-dark(#13202c,#e7edf3);
 --mut:light-dark(#5b6b7a,#93a3b3);--line:light-dark(#dde4ea,#263443);--head:light-dark(#255a85,#16344f);
 --max:light-dark(#d43a2f,#ff7a6b);--maxb:light-dark(#d43a2f22,#ff7a6b2b);--min:light-dark(#2b3fd6,#8b9bff);
---minb:light-dark(#2b3fd61c,#8b9bff26);--rain:light-dark(#2f86c9,#6cb6ef);--sel:light-dark(#e9f0f7,#1d2c3b);--sun:#f5c518}
+--minb:light-dark(#2b3fd61c,#8b9bff26);--rain:light-dark(#2f86c9,#6cb6ef);--sel:light-dark(#e9f0f7,#1d2c3b);--sun:#f5c518;
+--moon:var(--moon);--cl1:light-dark(#8d99a6,#7d8a98);--cl2:light-dark(#a7b2bd,#8896a5);--cl3:light-dark(#c3ccd5,#9aa7b4)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -32,7 +33,7 @@ main{max-width:1100px;margin:0 auto;padding:14px max(3vw,10px) 40px}
 .card{background:var(--card);border-radius:14px;box-shadow:0 1px 3px #0002;margin-bottom:14px;overflow:hidden}
 .card h2{margin:0;padding:14px 16px 4px;font-size:20px;font-weight:600}
 .sub{padding:0 16px 8px;color:var(--mut);font-size:14px}
-.fig{position:relative;height:430px;cursor:pointer}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;height:450px;cursor:pointer}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 16px 14px;font-size:14px;color:var(--mut)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .det{padding:4px 16px 16px}
@@ -55,6 +56,9 @@ main{max-width:1100px;margin:0 auto;padding:14px max(3vw,10px) 40px}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 .scroll{overflow-x:auto}
+.hscroll{overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+.hscroll svg{display:block}
+.corr{display:inline-block;margin:0 16px 8px;padding:3px 10px;border-radius:99px;font-size:13px;background:var(--sel);color:var(--mut)}
 @media(prefers-reduced-motion:no-preference){.fig svg .pt{transition:r .15s}}
 </style>
 </head>
@@ -65,6 +69,12 @@ th:first-child,td:first-child{text-align:left}
  <div class="tabs" role="tablist" id="tabs"></div>
 </header>
 <main>
+ <section class="card">
+  <h2>Próximas 48 horas</h2>
+  <div class="sub">Deslizá hacia el costado. Temperatura con su rango probable, cielo, lluvia y viento hora por hora.</div>
+  <span class="corr" id="corr"></span>
+  <div class="hscroll" id="hs"><svg id="hsvg" role="img" aria-label="Pronóstico horario"></svg></div>
+ </section>
  <section class="card">
   <h2 id="ttl">Máximas, mínimas y lluvia</h2>
   <div class="sub">Tocá un día para ver el detalle. La franja muestra el rango probable: 8 de cada 10 escenarios caen dentro.</div>
@@ -77,7 +87,9 @@ th:first-child,td:first-child{text-align:left}
  <div class="note">
   <p><b>Cómo se calcula.</b> Se combinan los ensambles de ECMWF (51 escenarios) y GFS (31 escenarios): cada modelo corre muchas veces con condiciones iniciales apenas distintas. La línea es la mediana de todos los escenarios y la franja va del 10 % al 90 %. La probabilidad de lluvia es el porcentaje de escenarios con al menos 1 mm en el día.</p>
   <p><b>Confianza.</b> Alta si el rango probable de la máxima es menor a 3 °C, media hasta 6 °C, baja por encima. Más allá del día 7–8 lo normal es confianza baja: indica tendencia, no un valor exacto.</p>
-  <p>Fuente: Open-Meteo (datos de ECMWF y NOAA). Versión 0: todavía sin corrección por errores locales.</p>
+  <p><b>Corrección local.</b> En Montevideo, cada escenario se corrige con el error sistemático que cada modelo tuvo contra la estación de Carrasco entre enero de 2024 y hoy (máxima, mínima y viento, según la anticipación). La Paloma va sin corregir: la estación más cercana con datos (Rocha) está tierra adentro y no representa la costa.</p>
+  <p><b>Detalle horario.</b> Los ensambles se calculan cada 3 horas y Open-Meteo los interpola hora a hora: los valores intermedios son estimaciones.</p>
+  <p>Fuente: Open-Meteo (datos de ECMWF y NOAA).</p>
  </div>
 </main>
 <script>
@@ -112,7 +124,59 @@ function setLoc(id) {
   try { localStorage.setItem('clima-loc', id); } catch (e) {}
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.id === id));
   $('#ttl').textContent = DATA.locations[id].name;
-  draw(); detail(); accuracy();
+  drawHours(); draw(); detail(); accuracy();
+  $('#hs').scrollLeft = 0;
+}
+
+// Ícono de cielo: sol/luna, nube, lluvia
+function sky(cx, cy, k, cloud, rainP, day) {
+  const sun = `<circle cx="${cx}" cy="${cy}" r="${7*k}" fill="var(--sun)"/>`;
+  const moon = `<path d="M${cx+3*k},${cy-7*k} a${7*k},${7*k} 0 1,0 ${4*k},${12*k} a${5.5*k},${5.5*k} 0 1,1 ${-4*k},${-12*k}Z" fill="var(--moon)"/>`;
+  const cl = (dx, dy, c) => `<path d="M${cx+dx-9*k},${cy+dy+5*k} h${18*k} a${4.5*k},${4.5*k} 0 0,0 0,${-9*k} a${6*k},${6*k} 0 0,0 ${-11*k},${-2*k} a${4.5*k},${4.5*k} 0 0,0 ${-7*k},${11*k}Z" fill="${c}"/>`;
+  const drops = `<path d="M${cx-5*k},${cy+9*k} l-2,${5*k} M${cx},${cy+9*k} l-2,${5*k} M${cx+5*k},${cy+9*k} l-2,${5*k}" stroke="var(--rain)" stroke-width="${2*k}" stroke-linecap="round"/>`;
+  const base = day ? sun : moon;
+  if (rainP >= 50) return cl(0, -2*k, 'var(--cl1)') + drops;
+  if (cloud >= 75) return cl(0, 0, 'var(--cl2)');
+  if (cloud >= 35) return `<g transform="translate(${-4*k},${-4*k})">${base}</g>` + cl(3*k, 3*k, 'var(--cl3)');
+  return base;
+}
+
+function drawHours() {
+  const L = DATA.locations[locId], Hs = L.hours || [];
+  $('#corr').textContent = L.correction || '';
+  const hsvg = $('#hsvg');
+  if (!Hs.length) { hsvg.innerHTML = ''; return; }
+  const cw = 40, W = cw * Hs.length, H = 330, top = 64, tb = 190;
+  hsvg.setAttribute('width', W); hsvg.setAttribute('height', H); hsvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const lo = Math.min(...Hs.map(h => h.t_p10)) - 1, hi = Math.max(...Hs.map(h => h.t_p90)) + 1.5;
+  const y = v => top + 18 + (hi - v) / (hi - lo) * (tb - top - 30);
+  const x = i => cw * i + cw / 2;
+  let s = '';
+  Hs.forEach((h, i) => {
+    const d = new Date(h.time), hr = d.getHours();
+    if (h.sun <= 0) s += `<rect x="${cw*i}" y="0" width="${cw}" height="${H}" fill="var(--line)" opacity=".45"/>`;
+    if (hr === 0 || i === 0) s += `<text x="${cw*i+3}" y="13" font-size="12" font-weight="700" fill="var(--ink)">${i===0?'ahora':DOWL[d.getDay()]}</text>`;
+    if (hr === 0) s += `<line x1="${cw*i}" x2="${cw*i}" y1="0" y2="${H}" stroke="var(--mut)" stroke-dasharray="3 3"/>`;
+    s += `<text x="${x(i)}" y="30" text-anchor="middle" font-size="12" fill="var(--mut)">${String(hr).padStart(2,'0')}</text>`;
+    s += sky(x(i), 48, 0.8, h.cloud ?? 0, h.rain_prob, h.sun > 0);
+  });
+  const band = Hs.map((h, i) => `${i?'L':'M'}${x(i)},${y(h.t_p90)}`).join('') + Hs.map((h, i) => `L${x(Hs.length-1-i)},${y(Hs[Hs.length-1-i].t_p10)}`).join('') + 'Z';
+  s += `<path d="${band}" fill="var(--maxb)"/><path d="${Hs.map((h,i)=>`${i?'L':'M'}${x(i)},${y(h.t)}`).join('')}" fill="none" stroke="var(--max)" stroke-width="2"/>`;
+  Hs.forEach((h, i) => {
+    s += `<text x="${x(i)}" y="${y(h.t)-8}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--max)">${Math.round(h.t)}°</text>`;
+    const rb = tb + 6, rh = 40, ph = rh * h.rain_prob / 100;
+    s += `<rect x="${x(i)-12}" y="${rb}" width="24" height="${rh}" rx="3" fill="var(--line)"/><rect x="${x(i)-12}" y="${rb+rh-ph}" width="24" height="${ph}" rx="3" fill="var(--rain)"/>`;
+    s += `<text x="${x(i)}" y="${rb+rh+14}" text-anchor="middle" font-size="11" fill="var(--rain)" font-weight="600">${h.rain_prob}%</text>`;
+    if (h.rain_mm >= 0.1) s += `<text x="${x(i)}" y="${rb+rh+27}" text-anchor="middle" font-size="11" fill="var(--mut)">${h.rain_mm}</text>`;
+    if (h.dir != null) {
+      const wy = H - 42;
+      s += `<g transform="translate(${x(i)},${wy}) rotate(${(h.dir+180)%360})"><path d="M0,-8 L4.5,4 L0,1 L-4.5,4Z" fill="var(--ink)"/></g>`;
+      s += `<text x="${x(i)}" y="${wy+21}" text-anchor="middle" font-size="12" fill="var(--ink)">${h.wind}</text>`;
+      s += `<text x="${x(i)}" y="${wy+35}" text-anchor="middle" font-size="11" fill="var(--mut)">${h.gust}</text>`;
+    }
+  });
+  s += `<text x="3" y="${tb+4}" font-size="11" fill="var(--mut)">lluvia %, mm</text><text x="3" y="${H-58}" font-size="11" fill="var(--mut)">viento · rachas km/h</text>`;
+  hsvg.innerHTML = s;
 }
 
 function draw() {
@@ -120,7 +184,7 @@ function draw() {
   const D = DATA.locations[locId].days, n = D.length;
   const W = svg.clientWidth, H = svg.clientHeight; if (!W || !n) return;
   const cw = W / n, small = W < 520;
-  const top = 34, chartB = H - 150;
+  const top = 58, chartB = H - 150;
   const lo = Math.min(...D.map(d => d.tmin_p10)) - 2, hi = Math.max(...D.map(d => d.tmax_p90)) + 3;
   const y = v => top + 22 + (hi - v) / (hi - lo) * (chartB - top - 44);
   const x = i => cw * i + cw / 2;
@@ -134,6 +198,7 @@ function draw() {
     else if (we) s += `<rect x="${cw*i}" y="0" width="${cw}" height="${H}" fill="var(--line)" opacity=".35"/>`;
     s += `<text x="${x(i)}" y="18" text-anchor="middle" font-size="${fs+1}" font-weight="${i===sel?700:500}" fill="var(--ink)">${i===0?'hoy':DOW[dd.getDay()]}</text>`;
     s += `<text x="${x(i)}" y="32" text-anchor="middle" font-size="12" fill="var(--mut)">${dd.getDate()}</text>`;
+    s += sky(x(i), 50, small ? 0.6 : 0.75, d.cloud_day ?? 0, d.rain_prob, true);
   });
   s += `<path d="${band('tmax_p90','tmax_p10')}" fill="var(--maxb)"/><path d="${band('tmin_p90','tmin_p10')}" fill="var(--minb)"/>`;
   s += `<path d="${line('tmax')}" fill="none" stroke="var(--max)" stroke-width="2"/><path d="${line('tmin')}" fill="none" stroke="var(--min)" stroke-width="2"/>`;

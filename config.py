@@ -65,3 +65,8 @@ RAIN_HOUR_MM = 0.2
 USER_AGENT = "clima-pronostico/0.1 github.com/NDSRH/clima-pronostico"
 
 BACKTEST_START = "2024-01-15"
+
+# Estación usada para corregir el sesgo de cada punto (None = sin corrección).
+# La Paloma queda sin corregir: Rocha está tierra adentro y no representa la costa
+# (los modelos le pronostican +2,5 a +6,4 km/h de viento y noches 1,3 a 2,1 °C más templadas).
+BIAS_STATION = {"wtc_montevideo": "SUMU", "la_paloma": None}
