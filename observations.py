@@ -92,7 +92,7 @@ def _meteostat(wmo, start, end):
     return out
 
 
-def load_station(code, start, end):
+def load_station(code, start, end, cache_only=False):
     """Devuelve (serie horaria, períodos de lluvia) para una estación.
 
     Serie horaria: temperatura, viento, dirección y rachas en UTC; la columna
@@ -110,7 +110,7 @@ def load_station(code, start, end):
             print(f"[iem] {code}: {e}", file=sys.stderr)
     synop = pd.DataFrame()
     if meta.get("synop"):
-        synop = ogimet.load(meta["synop"], start, end)
+        synop = ogimet.load(meta["synop"], start, end, cache_only=cache_only)
         frames.append(ogimet.hourly(synop))
     if meta.get("meteostat"):
         frames.append(_meteostat(meta["meteostat"], start, end))
@@ -122,7 +122,7 @@ def load_station(code, start, end):
         for f in frames[1:]:
             hourly = hourly.combine_first(f)  # completa huecos con la fuente siguiente
         hourly = hourly[~hourly.index.duplicated()].sort_index()[COLS_OUT]
-    periods = ogimet.precip_periods(synop)
+    periods = ogimet.precip_periods(synop, meta.get("synop"))
     if not periods.empty:
         s, e = pd.Timestamp(start, tz="UTC"), pd.Timestamp(end, tz="UTC") + pd.Timedelta(days=1)
         periods = periods[(periods["end"] >= s) & (periods["end"] <= e)]

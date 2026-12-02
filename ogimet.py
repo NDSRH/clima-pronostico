@@ -66,7 +66,7 @@ def decode(msg):
     g0, g1 = toks[0], toks[1]
     if g0[0].isdigit():
         out["iR"] = int(g0[0])
-    if len(g1) == 5 and "/" not in g1:
+    if len(g1) == 5 and g1[1:].isdigit():  # N puede venir como "/" en estaciones automáticas
         dd, ff = int(g1[1:3]), int(g1[3:5])
         out["wind_direction_10m"] = np.nan if dd in (0, 99) else dd * 10
         out["wind_speed_10m"] = ff * to_kmh
@@ -143,6 +143,7 @@ def _parse(txt):
         d = decode(parts[6])
         if d:
             d["time"] = t
+            d["raw"] = parts[6].strip()
             rows.append(d)
     if not rows:
         return pd.DataFrame()
@@ -154,26 +155,34 @@ def load_month(wmo, period):
     path = CACHE / wmo / f"{period}.csv.gz"
     if path.exists():
         df = pd.read_csv(path, index_col=0, parse_dates=True)
+        df = df.drop(columns=["raw"], errors="ignore")
         if df.index.tz is None:
             df.index = df.index.tz_localize("UTC")
         return df
     s = period.start_time.tz_localize("UTC")
     e = (period.end_time.floor("h")).tz_localize("UTC")
     df = _parse(_download(wmo, s, e))
+    raw_df = df
+    df = df.drop(columns=["raw"], errors="ignore")
     # Solo se cachea un mes cerrado hace más de 3 días (llegan mensajes tardíos)
     if period.end_time < pd.Timestamp.utcnow().tz_localize(None) - pd.Timedelta(days=3) and not df.empty:
         path.parent.mkdir(parents=True, exist_ok=True)
-        df.to_csv(path, compression="gzip")
+        raw_df.to_csv(path, compression="gzip")
     time.sleep(10)  # Ogimet pide no saturar el servicio
     return df
 
 
-def load(wmo, start, end, deadline=None):
-    """Todas las observaciones SYNOP decodificadas entre start y end (UTC)."""
+def load(wmo, start, end, deadline=None, cache_only=False):
+    """Todas las observaciones SYNOP decodificadas entre start y end (UTC).
+
+    cache_only=True: no descarga nada, usa solo los meses ya guardados.
+    """
     parts = []
     months = pd.period_range(pd.Timestamp(start), pd.Timestamp(end), freq="M")
     for p in reversed(months):
         cached = (CACHE / wmo / f"{p}.csv.gz").exists()
+        if cache_only and not cached:
+            continue
         if deadline and not cached and time.time() > deadline:
             print(f"[ogimet] tope de tiempo: {wmo} se completa en la próxima ejecución", flush=True)
             break
@@ -192,7 +201,12 @@ def load(wmo, start, end, deadline=None):
     return pd.concat(parts).sort_index()
 
 
-def precip_periods(df):
+# Estaciones cuyo acumulado de 24 h no es coherente con la suma de sus períodos de 6 h
+# (Carrasco, oct-2026: 12,9 mm en 24 h contra 65,5 mm sumando períodos de 6 h).
+UNRELIABLE_24H = {"86580"}
+
+
+def precip_periods(df, wmo=None):
     """Lluvia observada como períodos: DataFrame (end, hours, mm), sin duplicados.
 
     Prioridad: 7RRRR (24 h, décimas) > 6RRRt de sección 3 > 6RRRt de sección 1.
@@ -212,6 +226,11 @@ def precip_periods(df):
     if p.empty:
         return p.drop(columns="prio")
     p = p.sort_values("prio").drop_duplicates(["end", "hours"]).drop(columns="prio")
+    # 24 h: solo el cierre de las 12 UTC (09 h local). Algunas estaciones repiten el
+    # acumulado móvil de 24 h en cada hora, lo que contaría el mismo período 24 veces.
+    is24 = p["hours"] == 24
+    keep24 = is24 & (p["end"].dt.hour == 12) & (wmo not in UNRELIABLE_24H)
+    p = p[~is24 | keep24]
     return p.sort_values(["end", "hours"]).reset_index(drop=True)
 
 

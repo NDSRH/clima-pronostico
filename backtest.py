@@ -215,8 +215,8 @@ def run(start, end):
 
         merged = []
         for st in loc["obs_stations"]:
-            obs, periods = load_station(st, start, end)
-            synop = ogimet.load(STATIONS[st]["synop"], start, end) if STATIONS[st].get("synop") else None
+            obs, periods = load_station(st, start, end, cache_only=True)
+            synop = ogimet.load(STATIONS[st]["synop"], start, end, cache_only=True) if STATIONS[st].get("synop") else None
             n_h = len(obs)
             cov = {c: int(obs[c].notna().sum()) if c in obs else 0 for c in obs.columns}
             cov["lluvia_24h_periodos"] = int((periods["hours"] == 24).sum()) if not periods.empty else 0
