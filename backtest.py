@@ -293,6 +293,35 @@ def write_summary(met, cov, mcov, quota_msg, start, end):
             lines.append(p.round(1).to_markdown())
             lines.append("")
     (REPORTS / "backtest_summary.md").write_text("\n".join(lines), encoding="utf-8")
+    write_accuracy(met)
+
+
+ACC_ROWS = [
+    ("temp_max", "error_medio_abs_C", "Máxima (±°C)"),
+    ("temp_min", "error_medio_abs_C", "Mínima (±°C)"),
+    ("lluvia_si_no", "acierto_%", "Acierta si llueve (%)"),
+    ("viento_kmh", "error_medio_abs_kmh", "Viento (±km/h)"),
+]
+
+
+def write_accuracy(met, model="ecmwf_ifs025"):
+    """Resumen corto para la página de 14 días: error de ECMWF contra la estación principal."""
+    import json
+    out = {}
+    for loc_id, loc in LOCATIONS.items():
+        rows = []
+        for var, metric, label in ACC_ROWS:
+            for st in loc["obs_stations"]:
+                t = met[(met.location == loc_id) & (met.station == st) & (met.model == model)
+                        & (met.variable == var) & (met.metric == metric)]
+                if not t.empty:
+                    v = {int(r.lead_days): r.value for r in t.itertuples()}
+                    fmt = (lambda x: f"{x:.0f}") if metric.endswith("%") or "kmh" in metric else (lambda x: f"{x:.1f}")
+                    rows.append({"label": f"{label} — {STATIONS[st]['name']}",
+                                 **{f"d{k}": (fmt(v[k]) if k in v and pd.notna(v[k]) else "–") for k in (1, 3, 7)}})
+                    break
+        out[loc_id] = rows
+    (REPORTS / "accuracy.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     print("\nResumen escrito en reports/backtest_summary.md")
 
 

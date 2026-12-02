@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: data-commit
+  group: captura-yr
   cancel-in-progress: false
 
 jobs:
