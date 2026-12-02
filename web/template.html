@@ -16,7 +16,7 @@
 --bg:light-dark(#eef2f6,#0e1620);--card:light-dark(#fff,#16212d);--ink:light-dark(#13202c,#e7edf3);
 --mut:light-dark(#5b6b7a,#93a3b3);--line:light-dark(#dde4ea,#263443);--head:light-dark(#255a85,#16344f);
 --max:light-dark(#d43a2f,#ff7a6b);--maxb:light-dark(#d43a2f22,#ff7a6b2b);--min:light-dark(#2b3fd6,#8b9bff);
---minb:light-dark(#2b3fd61c,#8b9bff26);--rain:light-dark(#2f86c9,#6cb6ef);--sel:light-dark(#e9f0f7,#1d2c3b);--sun:#f5c518;
+--minb:light-dark(#2b3fd61c,#8b9bff26);--rain:light-dark(#2f86c9,#6cb6ef);--sel:light-dark(#e9f0f7,#1d2c3b);--sun:#f5c518;--today:light-dark(#fff1c2,#3b3216);--todayb:light-dark(#e0a100,#c9a227);
 --moon:var(--moon);--cl1:light-dark(#8d99a6,#7d8a98);--cl2:light-dark(#a7b2bd,#8896a5);--cl3:light-dark(#c3ccd5,#9aa7b4)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -194,8 +194,10 @@ function draw() {
   let s = '';
   D.forEach((d, i) => {
     const dd = dt(d.date), we = dd.getDay() === 0 || dd.getDay() === 6;
-    if (i === sel) s += `<rect x="${cw*i+1}" y="0" width="${cw-2}" height="${H}" rx="8" fill="var(--sel)"/>`;
+    // Hoy: amarillo propio; fin de semana: gris; día tocado: contorno
+    if (i === 0) s += `<rect x="${cw*i+1}" y="0" width="${cw-2}" height="${H}" rx="8" fill="var(--today)"/>`;
     else if (we) s += `<rect x="${cw*i}" y="0" width="${cw}" height="${H}" fill="var(--line)" opacity=".35"/>`;
+    if (i === sel) s += `<rect x="${cw*i+1.5}" y="1.5" width="${cw-3}" height="${H-3}" rx="8" fill="none" stroke="${i===0?'var(--todayb)':'var(--head)'}" stroke-width="2"/>`;
     s += `<text x="${x(i)}" y="18" text-anchor="middle" font-size="${fs+1}" font-weight="${i===sel?700:500}" fill="var(--ink)">${i===0?'hoy':DOW[dd.getDay()]}</text>`;
     s += `<text x="${x(i)}" y="32" text-anchor="middle" font-size="12" fill="var(--mut)">${dd.getDate()}</text>`;
     s += sky(x(i), 50, small ? 0.6 : 0.75, d.cloud_day ?? 0, d.rain_prob, true);
