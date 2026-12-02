@@ -1,0 +1,54 @@
+{
+ "wtc_montevideo": [
+  {
+   "label": "Máxima (±°C) — Carrasco (aeropuerto)",
+   "d1": "1.2",
+   "d3": "1.4",
+   "d7": "2.3"
+  },
+  {
+   "label": "Mínima (±°C) — Carrasco (aeropuerto)",
+   "d1": "1.1",
+   "d3": "1.3",
+   "d7": "2.1"
+  },
+  {
+   "label": "Acierta si llueve (%) — Prado (INUMET)",
+   "d1": "87",
+   "d3": "85",
+   "d7": "74"
+  },
+  {
+   "label": "Viento (±km/h) — Carrasco (aeropuerto)",
+   "d1": "5",
+   "d3": "6",
+   "d7": "7"
+  }
+ ],
+ "la_paloma": [
+  {
+   "label": "Máxima (±°C) — Rocha (INUMET)",
+   "d1": "1.0",
+   "d3": "1.2",
+   "d7": "2.2"
+  },
+  {
+   "label": "Mínima (±°C) — Rocha (INUMET)",
+   "d1": "1.6",
+   "d3": "1.8",
+   "d7": "2.6"
+  },
+  {
+   "label": "Acierta si llueve (%) — Rocha (INUMET)",
+   "d1": "85",
+   "d3": "84",
+   "d7": "74"
+  },
+  {
+   "label": "Viento (±km/h) — Rocha (INUMET)",
+   "d1": "4",
+   "d3": "5",
+   "d7": "6"
+  }
+ ]
+}
