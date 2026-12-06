@@ -4,12 +4,12 @@ wtc_montevideo,gfs_seamless,34,2024-01,2026-10
 wtc_montevideo,icon_seamless,34,2024-01,2026-10
 wtc_montevideo,gem_seamless,34,2024-01,2026-10
 wtc_montevideo,ukmo_seamless,34,2024-01,2026-10
-wtc_montevideo,meteofrance_seamless,2,2026-09,2026-10
+wtc_montevideo,meteofrance_seamless,15,2025-08,2026-10
 wtc_montevideo,jma_seamless,2,2026-09,2026-10
 la_paloma,ecmwf_ifs025,34,2024-01,2026-10
 la_paloma,gfs_seamless,34,2024-01,2026-10
 la_paloma,icon_seamless,34,2024-01,2026-10
 la_paloma,gem_seamless,34,2024-01,2026-10
-la_paloma,ukmo_seamless,14,2025-09,2026-10
+la_paloma,ukmo_seamless,34,2024-01,2026-10
 la_paloma,meteofrance_seamless,2,2026-09,2026-10
 la_paloma,jma_seamless,2,2026-09,2026-10
