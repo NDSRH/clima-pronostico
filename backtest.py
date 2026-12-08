@@ -326,12 +326,6 @@ def write_accuracy(met, model="ecmwf_ifs025"):
     print("\nResumen escrito en reports/backtest_summary.md")
 
 
-if __name__ == "__main__":
-    start = sys.argv[1] if len(sys.argv) > 1 else BACKTEST_START
-    end = sys.argv[2] if len(sys.argv) > 2 else (pd.Timestamp.utcnow() - pd.Timedelta(days=2)).date().isoformat()
-    run(start, end)
-
-
 def write_bias(met):
     """Sesgo medio por modelo y anticipación, para corregir el pronóstico (reports/bias.json)."""
     import json
@@ -349,3 +343,10 @@ def write_bias(met):
                 d.setdefault(r.model, {}).setdefault(var, {})[str(int(r.lead_days))] = round(float(r.value), 2)
         out[loc_id] = {"station": st, "station_name": STATIONS[st]["name"], "models": d}
     (REPORTS / "bias.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    start = sys.argv[1] if len(sys.argv) > 1 else BACKTEST_START
+    end = sys.argv[2] if len(sys.argv) > 2 else (pd.Timestamp.utcnow() - pd.Timedelta(days=2)).date().isoformat()
+    run(start, end)
+
