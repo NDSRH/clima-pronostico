@@ -30,7 +30,7 @@
    "label": "Máxima (±°C) — Rocha (INUMET)",
    "d1": "1.0",
    "d3": "1.2",
-   "d7": "2.2"
+   "d7": "2.3"
   },
   {
    "label": "Mínima (±°C) — Rocha (INUMET)",
@@ -40,9 +40,9 @@
   },
   {
    "label": "Acierta si llueve (%) — Rocha (INUMET)",
-   "d1": "85",
-   "d3": "84",
-   "d7": "74"
+   "d1": "84",
+   "d3": "83",
+   "d7": "73"
   },
   {
    "label": "Viento (±km/h) — Rocha (INUMET)",
