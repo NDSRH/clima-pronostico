@@ -365,7 +365,7 @@ wtc_montevideo,SUMU,promedio_modelos,1,viento_kmh,error_medio_abs_kmh,4.67703445
 wtc_montevideo,SUMU,promedio_modelos,1,viento_kmh,sesgo_kmh,1.2086427395836887,25114
 wtc_montevideo,SUMU,promedio_modelos,1,rachas_kmh,error_medio_abs_kmh,12.874789598108748,987
 wtc_montevideo,SUMU,promedio_modelos,1,rachas_kmh,sesgo_kmh,-0.7731279972982131,987
-wtc_montevideo,SUMU,promedio_modelos,1,direccion_viento,error_medio_grados,21.429647917636988,19430
+wtc_montevideo,SUMU,promedio_modelos,1,direccion_viento,error_medio_grados,21.429647917636984,19430
 wtc_montevideo,SUMU,promedio_modelos,1,direccion_viento,dentro_45grados_%,89.57282552753473,19430
 wtc_montevideo,SUMU,promedio_modelos,3,temp_max,error_medio_abs_C,1.3913441890166027,1044
 wtc_montevideo,SUMU,promedio_modelos,3,temp_max,sesgo_C,-0.8547076263455575,1044
@@ -1627,7 +1627,7 @@ la_paloma,SULS,promedio_modelos,1,viento_kmh,error_medio_abs_kmh,4.2272636245673
 la_paloma,SULS,promedio_modelos,1,viento_kmh,sesgo_kmh,0.35231585319366276,24984
 la_paloma,SULS,promedio_modelos,1,rachas_kmh,error_medio_abs_kmh,11.728280154002027,1645
 la_paloma,SULS,promedio_modelos,1,rachas_kmh,sesgo_kmh,-2.814251785207703,1645
-la_paloma,SULS,promedio_modelos,1,direccion_viento,error_medio_grados,30.576993138761782,21033
+la_paloma,SULS,promedio_modelos,1,direccion_viento,error_medio_grados,30.576993138761775,21033
 la_paloma,SULS,promedio_modelos,1,direccion_viento,dentro_45grados_%,80.36418960680834,21033
 la_paloma,SULS,promedio_modelos,3,temp_max,error_medio_abs_C,2.318946263068986,1043
 la_paloma,SULS,promedio_modelos,3,temp_max,sesgo_C,-2.0454156964799344,1043
