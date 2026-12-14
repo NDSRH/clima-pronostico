@@ -1,5 +1,5 @@
 location,station,station_name,hours,temperature_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,lluvia_24h_periodos,lluvia_6h_periodos,lluvia_desde,lluvia_hasta
-wtc_montevideo,SUMU,Carrasco (aeropuerto),25821,25809,15493,25809,25704,1022,0,2171,2024-01-15,2026-11-30
+wtc_montevideo,SUMU,Carrasco (aeropuerto),25845,25833,15493,25833,25728,1022,0,2171,2024-01-15,2026-11-30
 wtc_montevideo,86585,Prado (INUMET),25410,25402,16993,25401,25399,0,1028,3069,2024-01-15,2026-11-30
 la_paloma,86565,Rocha (INUMET),25315,25308,15493,25314,25310,0,1027,3081,2024-01-15,2026-11-30
-la_paloma,SULS,Laguna del Sauce (aeropuerto),25378,25375,0,25354,23786,1692,0,0,,
+la_paloma,SULS,Laguna del Sauce (aeropuerto),25402,25399,0,25378,23810,1693,0,0,,
