@@ -239,6 +239,9 @@ def main():
               f"{'nubosidad ok' if 'cloud_cover' in ms else 'SIN nubosidad'}; {note or 'sin corrección'}", flush=True)
     if not result["locations"]:
         sys.exit(1)
+    ver = DOCS / "verification.json"
+    if ver.exists():
+        result["verification"] = json.loads(ver.read_text())
     acc = pathlib.Path("reports/accuracy.json")
     if acc.exists():
         result["accuracy"] = json.loads(acc.read_text())

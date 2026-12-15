@@ -16,7 +16,7 @@
 --bg:light-dark(#eef2f6,#0e1620);--card:light-dark(#fff,#16212d);--ink:light-dark(#13202c,#e7edf3);
 --mut:light-dark(#5b6b7a,#93a3b3);--line:light-dark(#dde4ea,#263443);--head:light-dark(#255a85,#16344f);
 --max:light-dark(#d43a2f,#ff7a6b);--maxb:light-dark(#d43a2f22,#ff7a6b2b);--min:light-dark(#2b3fd6,#8b9bff);
---minb:light-dark(#2b3fd61c,#8b9bff26);--rain:light-dark(#2f86c9,#6cb6ef);--sel:light-dark(#e9f0f7,#1d2c3b);--sun:#f5c518;--today:light-dark(#fff1c2,#3b3216);--todayb:light-dark(#e0a100,#c9a227);
+--minb:light-dark(#2b3fd61c,#8b9bff26);--rain:light-dark(#2f86c9,#6cb6ef);--sel:light-dark(#e9f0f7,#1d2c3b);--sun:#f5c518;--yr:light-dark(#7b3fb8,#c39af0);--today:light-dark(#fff1c2,#3b3216);--todayb:light-dark(#e0a100,#c9a227);
 --moon:var(--moon);--cl1:light-dark(#8d99a6,#7d8a98);--cl2:light-dark(#a7b2bd,#8896a5);--cl3:light-dark(#c3ccd5,#9aa7b4)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -56,6 +56,17 @@ main{max-width:1100px;margin:0 auto;padding:14px max(3vw,10px) 40px}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
 th:first-child,td:first-child{text-align:left}
 .scroll{overflow-x:auto}
+.seg{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 8px;align-items:center}
+.seg button{font:600 15px Barlow,sans-serif;min-height:40px;padding:6px 14px;border-radius:99px;border:1.5px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--head);border-color:var(--head);color:#fff}
+.seg label{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:15px;cursor:pointer;min-height:40px}
+.seg input{width:20px;height:20px;accent-color:var(--yr)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;padding:0 16px 10px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.kpi b{display:block;font-size:13px;color:var(--mut);font-weight:500}
+.kpi span{font:600 24px/1.2 'Barlow Semi Condensed',sans-serif}
+.kpi .y{display:block;font-size:14px;color:var(--yr);font-weight:600}
+.vfig{position:relative;height:380px}.vfig>svg{position:absolute;inset:0;width:100%;height:100%}
 .hscroll{overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;padding-bottom:6px}
 .hscroll svg{display:block}
 .corr{display:inline-block;margin:0 16px 8px;padding:3px 10px;border-radius:99px;font-size:13px;background:var(--sel);color:var(--mut)}
@@ -83,6 +94,19 @@ th:first-child,td:first-child{text-align:left}
    <span><i style="background:var(--rain)"></i>Probabilidad de lluvia en % (≥1 mm)</span><span>Flecha: hacia dónde sopla el viento</span></div>
  </section>
  <section class="card"><div class="det" id="det"></div></section>
+ <section class="card" id="ver">
+  <h2>Pronóstico vs. realidad</h2>
+  <div class="sub" id="vsub">Lo que se pronosticó con cada anticipación, contra lo que midió la estación.</div>
+  <div class="seg" role="group" aria-label="Anticipación">
+   <button data-w="24h" aria-pressed="true">24 h</button><button data-w="4d" aria-pressed="false">4 días</button><button data-w="13d" aria-pressed="false">13 días</button>
+   <label><input type="checkbox" id="yrchk"> Agregar predicción de YR</label>
+  </div>
+  <div class="kpis" id="vkpi"></div>
+  <div class="vfig" id="vfig"><svg id="vsvg" role="img" aria-label="Pronóstico contra lo observado"></svg></div>
+  <div class="legend" id="vleg"></div>
+  <div class="det scroll" id="vtab"></div>
+  <div class="note" style="padding:0 16px 14px" id="vnote"></div>
+ </section>
  <section class="card" id="acc" hidden><h2>¿Cuánto acierta?</h2><div class="sub">Error medio medido en la comparación histórica, contra estaciones reales.</div><div class="det scroll" id="acct"></div></section>
  <div class="note">
   <p><b>Cómo se calcula.</b> Se combinan los ensambles de ECMWF (51 escenarios) y GFS (31 escenarios): cada modelo corre muchas veces con condiciones iniciales apenas distintas. La línea es la mediana de todos los escenarios y la franja va del 10 % al 90 %. La probabilidad de lluvia es el porcentaje de escenarios con al menos 1 mm en el día.</p>
@@ -105,6 +129,16 @@ const card = d => d == null ? '' : CARD[Math.round(d / 45) % 8];
 const dt = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 let locId = null, sel = 0;
 const svg = $('#svg'), fig = $('#fig');
+// ---------- Pronóstico vs. realidad ----------
+let vwin = '24h', vyr = false;
+try { vyr = localStorage.getItem('clima-yr') === '1'; } catch (e) {}
+$('#yrchk').checked = vyr;
+document.querySelectorAll('#ver .seg button').forEach(b => b.addEventListener('click', () => { vwin = b.dataset.w; verif(); }));
+$('#yrchk').addEventListener('change', e => { vyr = e.target.checked; try { localStorage.setItem('clima-yr', vyr ? '1' : '0'); } catch (er) {} verif(); });
+const WLAB = {'24h': '24 h', '4d': '4 días', '13d': '13 días'};
+const vsvg = $('#vsvg');
+const fmt = (v, suf = '') => v == null ? '–' : `${v}${suf}`;
+
 
 if (!DATA || !DATA.locations || !Object.keys(DATA.locations).length) {
   $('#upd').textContent = 'Todavía no hay datos de pronóstico.';
@@ -124,7 +158,7 @@ function setLoc(id) {
   try { localStorage.setItem('clima-loc', id); } catch (e) {}
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.id === id));
   $('#ttl').textContent = DATA.locations[id].name;
-  drawHours(); draw(); detail(); accuracy();
+  drawHours(); draw(); detail(); accuracy(); verif();
   $('#hs').scrollLeft = 0;
 }
 
@@ -155,7 +189,7 @@ function drawHours() {
   Hs.forEach((h, i) => {
     const d = new Date(h.time), hr = d.getHours();
     if (h.sun <= 0) s += `<rect x="${cw*i}" y="0" width="${cw}" height="${H}" fill="var(--line)" opacity=".45"/>`;
-    if (hr === 0 || i === 0) s += `<text x="${cw*i+3}" y="13" font-size="12" font-weight="700" fill="var(--ink)">${i===0?'ahora':DOWL[d.getDay()]}</text>`;
+    if (hr === 0 || i === 0) s += `<text x="${cw*i+3}" y="13" font-size="12" font-weight="700" fill="var(--ink)">${DOWL[d.getDay()]} ${d.getDate()}</text>`;
     if (hr === 0) s += `<line x1="${cw*i}" x2="${cw*i}" y1="0" y2="${H}" stroke="var(--mut)" stroke-dasharray="3 3"/>`;
     s += `<text x="${x(i)}" y="30" text-anchor="middle" font-size="12" fill="var(--mut)">${String(hr).padStart(2,'0')}</text>`;
     s += sky(x(i), 48, 0.8, h.cloud ?? 0, h.rain_prob, h.sun > 0);
@@ -255,6 +289,95 @@ function detail() {
    </div>
    <p class="note">Basado en ${d.n_members} escenarios (${esc(DATA.locations[locId].models.join(' + '))}).</p>`;
 }
+
+function verif() {
+  const V = DATA.verification && DATA.verification.locations && DATA.verification.locations[locId];
+  if (!V) { $('#ver').hidden = true; return; }
+  $('#ver').hidden = false;
+  document.querySelectorAll('#ver .seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === vwin));
+  const W = V.windows[vwin], P = W.propio, Y = W.yr, ps = P.stats || {}, ys = Y.stats || {};
+  const showY = vyr && Y.series.length > 0;
+  $('#vsub').textContent = `Pronóstico emitido ${vwin === '24h' ? 'el día anterior' : (DATA.verification.windows[vwin] + ' días antes')}, contra lo medido en ${V.temp_station} (temperatura) y ${V.rain_station} (lluvia).`;
+  const k = (lab, a, b, suf) => `<div class="kpi"><b>${lab}</b><span>${fmt(a, suf)}</span>${showY ? `<span class="y">YR: ${fmt(b, suf)}</span>` : ''}</div>`;
+  $('#vkpi').innerHTML =
+    k('Error medio máxima', ps.tmax_mae != null ? '±' + ps.tmax_mae : null, ys.tmax_mae != null ? '±' + ys.tmax_mae : null, ' °C') +
+    k('Error medio mínima', ps.tmin_mae != null ? '±' + ps.tmin_mae : null, ys.tmin_mae != null ? '±' + ys.tmin_mae : null, ' °C') +
+    `<div class="kpi"><b>Máxima dentro de la franja</b><span>${fmt(ps.tmax_in_band, ' %')}</span><span class="y" style="color:var(--mut);font-weight:500">ideal ≈ 80 %</span></div>` +
+    k('Acierta si llueve', ps.rain_hit, ys.rain_hit, ' %');
+  // serie: fechas observadas de los últimos 30 días
+  const byDate = arr => Object.fromEntries(arr.map(r => [r.date, r]));
+  const pf = byDate(P.series), yf = byDate(Y.series);
+  // Días con dato real desde 2 días antes del primer pronóstico de esta ventana (máximo 30)
+  const first = [P.series[0]?.date, showY ? Y.series[0]?.date : null].filter(Boolean).sort()[0];
+  let obs = V.observed;
+  if (first) { const f0 = new Date(dt(first) - 2 * 864e5); obs = obs.filter(o => dt(o.date) >= f0); }
+  if (obs.length < 10) obs = V.observed.slice(-10);
+  obs = obs.slice(-30);
+  const dates = obs.map(o => o.date);
+  draww(obs, dates, pf, yf, showY);
+  // leyenda
+  $('#vleg').innerHTML = `<span><i style="background:var(--max)"></i>Máxima real</span><span><i style="background:var(--min)"></i>Mínima real</span>
+   <span>- - - Pronóstico propio (franja: rango probable)</span>${showY ? '<span style="color:var(--yr)">··· YR</span>' : ''}
+   <span><i style="background:var(--rain)"></i>Lluvia real (mm)</span><span><i style="background:none;border:1.5px dashed var(--rain)"></i>Lluvia pronosticada</span>`;
+  // tabla de ventanas
+  const row = (w, src, st, lab) => `<tr${src === 'yr' ? ' style="color:var(--yr)"' : ''}><td>${lab}</td><td>${fmt(st.tmax_mae)}</td><td>${fmt(st.tmin_mae)}</td><td>${src === 'yr' ? '' : fmt(st.tmax_in_band, ' %')}</td><td>${fmt(st.rain_hit, ' %')}</td><td>${st.tmax_n ?? 0}</td></tr>`;
+  const rows = Object.keys(V.windows).map(w => {
+    const a = V.windows[w].propio.stats || {}, b = V.windows[w].yr.stats || {};
+    return row(w, 'propio', a, showY ? `${WLAB[w]} · propio` : WLAB[w]) + (showY && V.windows[w].yr.series.length ? row(w, 'yr', b, `${WLAB[w]} · YR`) : '');
+  }).join('');
+  $('#vtab').innerHTML = `<table><thead><tr><th>Anticipación</th><th>Error máx.</th><th>Error mín.</th><th>Franja</th><th>Lluvia</th><th>Días</th></tr></thead><tbody>${rows}</tbody></table><p class="note" style="margin:6px 0 0">Errores en °C. "Franja": % de días en que la máxima real cayó dentro del rango probable. "Lluvia": % de días en que acertó si llovía o no.</p>`;
+  const notes = [];
+  if (vyr && !Y.series.length) notes.push('YR no pronostica tan lejos: su pronóstico llega a unos 9 días.');
+  if ((ps.tmax_n ?? 0) < 10) notes.push(`Todavía hay pocos días para esta anticipación (${ps.tmax_n ?? 0}); las cifras van a cambiar a medida que se acumulen.`);
+  notes.push('"Acierta si llueve": el propio cuenta como "llueve" si la probabilidad es de 50 % o más; YR, si pronostica 1 mm o más. Lluvia real: día con 1 mm o más.');
+  if (locId === 'la_paloma') notes.push('La Paloma se compara contra Rocha, que está tierra adentro: parte del error es diferencia de lugar, no del pronóstico.');
+  $('#vnote').innerHTML = notes.map(n => `<p>${esc(n)}</p>`).join('');
+}
+
+function draww(obs, dates, pf, yf, showY) {
+  const W = vsvg.clientWidth, H = vsvg.clientHeight, n = dates.length;
+  if (!W || !n) { vsvg.innerHTML = ''; return; }
+  const cw = W / n, small = W < 520, top = 14, tb = H - 120;
+  const vals = [];
+  obs.forEach(o => vals.push(o.tmax, o.tmin));
+  dates.forEach(d => { const p = pf[d]; if (p) vals.push(p.tmax, p.tmin, p.tmax_p90, p.tmin_p10); const y = yf[d]; if (showY && y) vals.push(y.tmax, y.tmin); });
+  const v = vals.filter(x => x != null), lo = Math.min(...v) - 1, hi = Math.max(...v) + 1;
+  const y = t => top + (hi - t) / (hi - lo) * (tb - top - 10);
+  const x = i => cw * i + cw / 2;
+  const path = (get) => { let s = '', pen = false; dates.forEach((d, i) => { const t = get(d, i); if (t == null) { pen = false; return; } s += `${pen ? 'L' : 'M'}${x(i)},${y(t)}`; pen = true; }); return s; };
+  let s = '';
+  for (let t = Math.ceil(lo / 5) * 5; t <= hi; t += 5) s += `<line x1="0" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="2" y="${y(t)-3}" font-size="11" fill="var(--mut)">${t}°</text>`;
+  // franjas del pronóstico propio
+  ['tmax', 'tmin'].forEach(k => {
+    dates.forEach((d, i) => { const p = pf[d]; if (p && p[k + '_p10'] != null) s += `<rect x="${x(i)-cw*0.32}" y="${y(p[k+'_p90'])}" width="${cw*0.64}" height="${Math.max(1, y(p[k+'_p10'])-y(p[k+'_p90']))}" rx="2" fill="${k==='tmax'?'var(--maxb)':'var(--minb)'}"/>`; });
+  });
+  const O = Object.fromEntries(obs.map(o => [o.date, o]));
+  s += `<path d="${path(d => pf[d]?.tmax)}" fill="none" stroke="var(--max)" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+  s += `<path d="${path(d => pf[d]?.tmin)}" fill="none" stroke="var(--min)" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+  if (showY) {
+    s += `<path d="${path(d => yf[d]?.tmax)}" fill="none" stroke="var(--yr)" stroke-width="2" stroke-dasharray="1.5 3.5" stroke-linecap="round"/>`;
+    s += `<path d="${path(d => yf[d]?.tmin)}" fill="none" stroke="var(--yr)" stroke-width="2" stroke-dasharray="1.5 3.5" stroke-linecap="round"/>`;
+  }
+  s += `<path d="${path(d => O[d]?.tmax)}" fill="none" stroke="var(--max)" stroke-width="2.4"/><path d="${path(d => O[d]?.tmin)}" fill="none" stroke="var(--min)" stroke-width="2.4"/>`;
+  dates.forEach((d, i) => {
+    const o = O[d];
+    if (o.tmax != null) s += `<circle cx="${x(i)}" cy="${y(o.tmax)}" r="3.5" fill="var(--max)"/>`;
+    if (o.tmin != null) s += `<circle cx="${x(i)}" cy="${y(o.tmin)}" r="3.5" fill="var(--min)"/>`;
+    // lluvia
+    const rb = tb + 10, rh = 60, mx = 20;
+    const hgt = mm => Math.min(rh, rh * Math.sqrt(Math.max(0, mm)) / Math.sqrt(mx));
+    if (o.rain != null && o.rain > 0) s += `<rect x="${x(i)-cw*0.34}" y="${rb+rh-hgt(o.rain)}" width="${cw*0.34}" height="${hgt(o.rain)}" fill="var(--rain)"/>`;
+    const p = pf[d];
+    if (p && p.rain_mm > 0) s += `<rect x="${x(i)+1}" y="${rb+rh-hgt(p.rain_mm)}" width="${cw*0.32}" height="${hgt(p.rain_mm)}" fill="none" stroke="var(--rain)" stroke-dasharray="3 2"/>`;
+    const yy = showY ? yf[d] : null;
+    if (yy && yy.rain_mm > 0) s += `<line x1="${x(i)+1}" x2="${x(i)+cw*0.33}" y1="${rb+rh-hgt(yy.rain_mm)}" y2="${rb+rh-hgt(yy.rain_mm)}" stroke="var(--yr)" stroke-width="2.5"/>`;
+    const dd = dt(d), lab = (!small || i % 3 === 0 || i === n - 1);
+    if (lab) s += `<text x="${x(i)}" y="${H-24}" text-anchor="middle" font-size="11" fill="var(--mut)">${dd.getDate()}</text><text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="10" fill="var(--mut)">${DOW[dd.getDay()]}</text>`;
+  });
+  s += `<line x1="0" x2="${W}" y1="${tb+70}" y2="${tb+70}" stroke="var(--line)"/><text x="2" y="${tb+22}" font-size="11" fill="var(--mut)">lluvia</text>`;
+  vsvg.innerHTML = s;
+}
+const vro = new ResizeObserver(() => { if (locId && DATA.verification) verif(); }); vro.observe(vsvg);
 
 function accuracy() {
   const A = DATA.accuracy && DATA.accuracy[locId];
