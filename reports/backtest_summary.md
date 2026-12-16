@@ -1,6 +1,6 @@
 # Comparación histórica de modelos
 
-Período pedido: 2024-01-15 a 2026-12-13. Generado automáticamente por `backtest.py`.
+Período pedido: 2024-01-15 a 2026-12-14. Generado automáticamente por `backtest.py`.
 
 
 ## Meses de pronóstico descargados por modelo
@@ -19,10 +19,10 @@ Período pedido: 2024-01-15 a 2026-12-13. Generado automáticamente por `backtes
 
 | location       | station   | station_name                  |   hours |   temperature_2m |   precipitation |   wind_speed_10m |   wind_direction_10m |   wind_gusts_10m |   lluvia_24h_periodos |   lluvia_6h_periodos | lluvia_desde   | lluvia_hasta   |
 |:---------------|:----------|:------------------------------|--------:|-----------------:|----------------:|-----------------:|---------------------:|-----------------:|----------------------:|---------------------:|:---------------|:---------------|
-| wtc_montevideo | SUMU      | Carrasco (aeropuerto)         |   25869 |            25857 |           15493 |            25857 |                25752 |             1023 |                     0 |                 2171 | 2024-01-15     | 2026-11-30     |
+| wtc_montevideo | SUMU      | Carrasco (aeropuerto)         |   25893 |            25881 |           15493 |            25881 |                25775 |             1023 |                     0 |                 2171 | 2024-01-15     | 2026-11-30     |
 | wtc_montevideo | 86585     | Prado (INUMET)                |   25410 |            25402 |           16993 |            25401 |                25399 |                0 |                  1028 |                 3069 | 2024-01-15     | 2026-11-30     |
 | la_paloma      | 86565     | Rocha (INUMET)                |   25315 |            25308 |           15493 |            25314 |                25310 |                0 |                  1027 |                 3081 | 2024-01-15     | 2026-11-30     |
-| la_paloma      | SULS      | Laguna del Sauce (aeropuerto) |   25425 |            25422 |               0 |            25401 |                23832 |             1699 |                     0 |                    0 | nan            | nan            |
+| la_paloma      | SULS      | Laguna del Sauce (aeropuerto) |   25449 |            25446 |               0 |            25425 |                23852 |             1699 |                     0 |                    0 | nan            | nan            |
 
 
 ## La Paloma (Rocha) — verificado contra Rocha (INUMET) (86565)
