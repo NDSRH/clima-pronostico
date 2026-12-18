@@ -46,6 +46,7 @@ date,tmax_obs,tmin_obs,n_temp,rain_obs,n_rain,location,temp_station,rain_station
 2026-12-14,26.6,20.0,24,0.0,24,wtc_montevideo,Carrasco,Prado
 2026-12-15,23.8,17.3,24,14.4,24,wtc_montevideo,Carrasco,Prado
 2026-12-16,26.0,16.3,24,0.0,24,wtc_montevideo,Carrasco,Prado
+2026-12-17,30.7,17.2,24,16.0,24,wtc_montevideo,Carrasco,Prado
 2026-10-31,,,3,,4,la_paloma,Rocha,Rocha
 2026-11-01,25.4,15.3,24,0.0,24,la_paloma,Rocha,Rocha
 2026-11-02,25.3,16.5,24,11.4,24,la_paloma,Rocha,Rocha
@@ -93,3 +94,4 @@ date,tmax_obs,tmin_obs,n_temp,rain_obs,n_rain,location,temp_station,rain_station
 2026-12-14,29.4,20.9,24,5.4,24,la_paloma,Rocha,Rocha
 2026-12-15,25.4,16.0,24,0.0,24,la_paloma,Rocha,Rocha
 2026-12-16,25.4,12.8,24,0.0,24,la_paloma,Rocha,Rocha
+2026-12-17,32.0,15.1,24,0.0,24,la_paloma,Rocha,Rocha
