@@ -1421,7 +1421,7 @@ la_paloma,SULS,ecmwf_ifs025,1,temp_min,sesgo_C,-0.1658252427184468,1030
 la_paloma,SULS,ecmwf_ifs025,1,temp_min,dentro_2C_%,85.04854368932038,1030
 la_paloma,SULS,ecmwf_ifs025,1,viento_kmh,error_medio_abs_kmh,4.593467776694296,24612
 la_paloma,SULS,ecmwf_ifs025,1,viento_kmh,sesgo_kmh,-1.3889937510157648,24612
-la_paloma,SULS,ecmwf_ifs025,1,direccion_viento,error_medio_grados,32.281363131727566,20717
+la_paloma,SULS,ecmwf_ifs025,1,direccion_viento,error_medio_grados,32.28039774098566,20717
 la_paloma,SULS,ecmwf_ifs025,1,direccion_viento,dentro_45grados_%,79.08480957667616,20717
 la_paloma,SULS,ecmwf_ifs025,3,temp_max,error_medio_abs_C,1.803307392996109,1028
 la_paloma,SULS,ecmwf_ifs025,3,temp_max,sesgo_C,-1.0381322957198447,1028
@@ -1431,8 +1431,8 @@ la_paloma,SULS,ecmwf_ifs025,3,temp_min,sesgo_C,-0.1761673151750975,1028
 la_paloma,SULS,ecmwf_ifs025,3,temp_min,dentro_2C_%,78.40466926070039,1028
 la_paloma,SULS,ecmwf_ifs025,3,viento_kmh,error_medio_abs_kmh,4.891434982901807,24564
 la_paloma,SULS,ecmwf_ifs025,3,viento_kmh,sesgo_kmh,-1.3032147125875266,24564
-la_paloma,SULS,ecmwf_ifs025,3,direccion_viento,error_medio_grados,35.74388001935172,20670
-la_paloma,SULS,ecmwf_ifs025,3,direccion_viento,dentro_45grados_%,75.31688437348815,20670
+la_paloma,SULS,ecmwf_ifs025,3,direccion_viento,error_medio_grados,35.74484760522496,20670
+la_paloma,SULS,ecmwf_ifs025,3,direccion_viento,dentro_45grados_%,75.31204644412192,20670
 la_paloma,SULS,ecmwf_ifs025,7,temp_max,error_medio_abs_C,2.64619140625,1024
 la_paloma,SULS,ecmwf_ifs025,7,temp_max,sesgo_C,-1.35537109375,1024
 la_paloma,SULS,ecmwf_ifs025,7,temp_max,dentro_2C_%,47.36328125,1024
@@ -1441,7 +1441,7 @@ la_paloma,SULS,ecmwf_ifs025,7,temp_min,sesgo_C,-0.15839843750000024,1024
 la_paloma,SULS,ecmwf_ifs025,7,temp_min,dentro_2C_%,58.30078125,1024
 la_paloma,SULS,ecmwf_ifs025,7,viento_kmh,error_medio_abs_kmh,6.503751196665033,24468
 la_paloma,SULS,ecmwf_ifs025,7,viento_kmh,sesgo_kmh,-0.9378879434363252,24468
-la_paloma,SULS,ecmwf_ifs025,7,direccion_viento,error_medio_grados,53.15010447543612,20579
+la_paloma,SULS,ecmwf_ifs025,7,direccion_viento,error_medio_grados,53.15107633995821,20579
 la_paloma,SULS,ecmwf_ifs025,7,direccion_viento,dentro_45grados_%,56.09602021478206,20579
 la_paloma,SULS,gfs_seamless,1,temp_max,error_medio_abs_C,2.2583732057416266,1045
 la_paloma,SULS,gfs_seamless,1,temp_max,sesgo_C,-1.9006698564593305,1045
@@ -1453,7 +1453,7 @@ la_paloma,SULS,gfs_seamless,1,viento_kmh,error_medio_abs_kmh,5.428354183477427,2
 la_paloma,SULS,gfs_seamless,1,viento_kmh,sesgo_kmh,2.43921364873519,24984
 la_paloma,SULS,gfs_seamless,1,rachas_kmh,error_medio_abs_kmh,12.004393629179333,1645
 la_paloma,SULS,gfs_seamless,1,rachas_kmh,sesgo_kmh,-6.769962018237085,1645
-la_paloma,SULS,gfs_seamless,1,direccion_viento,error_medio_grados,33.98711548518994,21033
+la_paloma,SULS,gfs_seamless,1,direccion_viento,error_medio_grados,33.98806637189179,21033
 la_paloma,SULS,gfs_seamless,1,direccion_viento,dentro_45grados_%,76.73180240574335,21033
 la_paloma,SULS,gfs_seamless,3,temp_max,error_medio_abs_C,2.30287631831256,1043
 la_paloma,SULS,gfs_seamless,3,temp_max,sesgo_C,-1.7354745925215727,1043
@@ -1465,7 +1465,7 @@ la_paloma,SULS,gfs_seamless,3,viento_kmh,error_medio_abs_kmh,5.9777404924607,249
 la_paloma,SULS,gfs_seamless,3,viento_kmh,sesgo_kmh,2.560442484760988,24936
 la_paloma,SULS,gfs_seamless,3,rachas_kmh,error_medio_abs_kmh,12.944999100303953,1645
 la_paloma,SULS,gfs_seamless,3,rachas_kmh,sesgo_kmh,-7.969718857142859,1645
-la_paloma,SULS,gfs_seamless,3,direccion_viento,error_medio_grados,38.51407880318262,20989
+la_paloma,SULS,gfs_seamless,3,direccion_viento,error_medio_grados,38.51503168326266,20989
 la_paloma,SULS,gfs_seamless,3,direccion_viento,dentro_45grados_%,71.63752441755206,20989
 la_paloma,SULS,gfs_seamless,7,temp_max,error_medio_abs_C,2.703079884504331,1039
 la_paloma,SULS,gfs_seamless,7,temp_max,sesgo_C,-1.4474494706448509,1039
@@ -1477,8 +1477,8 @@ la_paloma,SULS,gfs_seamless,7,viento_kmh,error_medio_abs_kmh,7.8217244879227055,
 la_paloma,SULS,gfs_seamless,7,viento_kmh,sesgo_kmh,3.0372158534621576,24840
 la_paloma,SULS,gfs_seamless,7,rachas_kmh,error_medio_abs_kmh,19.767234786845314,1642
 la_paloma,SULS,gfs_seamless,7,rachas_kmh,sesgo_kmh,-16.375361461632156,1642
-la_paloma,SULS,gfs_seamless,7,direccion_viento,error_medio_grados,59.57387396002677,20914
-la_paloma,SULS,gfs_seamless,7,direccion_viento,dentro_45grados_%,49.837429473080235,20914
+la_paloma,SULS,gfs_seamless,7,direccion_viento,error_medio_grados,59.57483025724395,20914
+la_paloma,SULS,gfs_seamless,7,direccion_viento,dentro_45grados_%,49.83264798699436,20914
 la_paloma,SULS,icon_seamless,1,temp_max,error_medio_abs_C,1.597312859884837,1042
 la_paloma,SULS,icon_seamless,1,temp_max,sesgo_C,-1.0704414587332054,1042
 la_paloma,SULS,icon_seamless,1,temp_max,dentro_2C_%,68.71401151631477,1042
@@ -1489,7 +1489,7 @@ la_paloma,SULS,icon_seamless,1,viento_kmh,error_medio_abs_kmh,4.549104583733589,
 la_paloma,SULS,icon_seamless,1,viento_kmh,sesgo_kmh,-1.8704045068844064,24984
 la_paloma,SULS,icon_seamless,1,rachas_kmh,error_medio_abs_kmh,10.943233750759878,1645
 la_paloma,SULS,icon_seamless,1,rachas_kmh,sesgo_kmh,-6.852758370820671,1645
-la_paloma,SULS,icon_seamless,1,direccion_viento,error_medio_grados,31.342984833357107,21033
+la_paloma,SULS,icon_seamless,1,direccion_viento,error_medio_grados,31.342033946655256,21033
 la_paloma,SULS,icon_seamless,1,direccion_viento,dentro_45grados_%,80.24057433556791,21033
 la_paloma,SULS,icon_seamless,3,temp_max,error_medio_abs_C,1.7615384615384615,1040
 la_paloma,SULS,icon_seamless,3,temp_max,sesgo_C,-1.041923076923077,1040
@@ -1501,7 +1501,7 @@ la_paloma,SULS,icon_seamless,3,viento_kmh,error_medio_abs_kmh,4.921584640680141,
 la_paloma,SULS,icon_seamless,3,viento_kmh,sesgo_kmh,-1.7162137552133465,24936
 la_paloma,SULS,icon_seamless,3,rachas_kmh,error_medio_abs_kmh,12.55705989057751,1645
 la_paloma,SULS,icon_seamless,3,rachas_kmh,sesgo_kmh,-8.257986334346507,1645
-la_paloma,SULS,icon_seamless,3,direccion_viento,error_medio_grados,34.94740101958168,20989
+la_paloma,SULS,icon_seamless,3,direccion_viento,error_medio_grados,34.948353899661726,20989
 la_paloma,SULS,icon_seamless,3,direccion_viento,dentro_45grados_%,75.70155795893086,20989
 la_paloma,SULS,gem_seamless,1,temp_max,error_medio_abs_C,2.191826923076923,1040
 la_paloma,SULS,gem_seamless,1,temp_max,sesgo_C,-1.8399038461538464,1040
@@ -1513,7 +1513,7 @@ la_paloma,SULS,gem_seamless,1,viento_kmh,error_medio_abs_kmh,5.649563597502402,2
 la_paloma,SULS,gem_seamless,1,viento_kmh,sesgo_kmh,3.0210900496317636,24984
 la_paloma,SULS,gem_seamless,1,rachas_kmh,error_medio_abs_kmh,10.987931623100303,1645
 la_paloma,SULS,gem_seamless,1,rachas_kmh,sesgo_kmh,-4.396831319148938,1645
-la_paloma,SULS,gem_seamless,1,direccion_viento,error_medio_grados,32.83641651568609,20974
+la_paloma,SULS,gem_seamless,1,direccion_viento,error_medio_grados,32.83546295413369,20974
 la_paloma,SULS,gem_seamless,1,direccion_viento,dentro_45grados_%,78.40183083818062,20974
 la_paloma,SULS,gem_seamless,3,temp_max,error_medio_abs_C,2.369267822736031,1038
 la_paloma,SULS,gem_seamless,3,temp_max,sesgo_C,-1.9133911368015415,1038
@@ -1525,7 +1525,7 @@ la_paloma,SULS,gem_seamless,3,viento_kmh,error_medio_abs_kmh,6.142375291510536,2
 la_paloma,SULS,gem_seamless,3,viento_kmh,sesgo_kmh,3.017768556347959,24819
 la_paloma,SULS,gem_seamless,3,rachas_kmh,error_medio_abs_kmh,12.626934662613984,1645
 la_paloma,SULS,gem_seamless,3,rachas_kmh,sesgo_kmh,-6.847651987841948,1645
-la_paloma,SULS,gem_seamless,3,direccion_viento,error_medio_grados,36.836199914240794,20989
+la_paloma,SULS,gem_seamless,3,direccion_viento,error_medio_grados,36.83524703416075,20989
 la_paloma,SULS,gem_seamless,3,direccion_viento,dentro_45grados_%,73.97684501405499,20989
 la_paloma,SULS,gem_seamless,7,temp_max,error_medio_abs_C,2.9546679499518773,1039
 la_paloma,SULS,gem_seamless,7,temp_max,sesgo_C,-1.9001924927815208,1039
@@ -1537,7 +1537,7 @@ la_paloma,SULS,gem_seamless,7,viento_kmh,error_medio_abs_kmh,8.317954285483154,2
 la_paloma,SULS,gem_seamless,7,viento_kmh,sesgo_kmh,3.9793126157828738,24723
 la_paloma,SULS,gem_seamless,7,rachas_kmh,error_medio_abs_kmh,18.279419926918393,1642
 la_paloma,SULS,gem_seamless,7,rachas_kmh,sesgo_kmh,-14.6868109135201,1642
-la_paloma,SULS,gem_seamless,7,direccion_viento,error_medio_grados,57.195228076886295,20914
+la_paloma,SULS,gem_seamless,7,direccion_viento,error_medio_grados,57.196184374103474,20914
 la_paloma,SULS,gem_seamless,7,direccion_viento,dentro_45grados_%,52.39552452902362,20914
 la_paloma,SULS,ukmo_seamless,1,temp_max,error_medio_abs_C,1.655315870570108,649
 la_paloma,SULS,ukmo_seamless,1,temp_max,sesgo_C,-1.0445300462249616,649
@@ -1549,8 +1549,8 @@ la_paloma,SULS,ukmo_seamless,1,viento_kmh,error_medio_abs_kmh,4.743778607365146,
 la_paloma,SULS,ukmo_seamless,1,viento_kmh,sesgo_kmh,1.265539857365145,15424
 la_paloma,SULS,ukmo_seamless,1,rachas_kmh,error_medio_abs_kmh,24.45085766758494,1089
 la_paloma,SULS,ukmo_seamless,1,rachas_kmh,sesgo_kmh,12.800639118457298,1089
-la_paloma,SULS,ukmo_seamless,1,direccion_viento,error_medio_grados,32.788744051313884,14499
-la_paloma,SULS,ukmo_seamless,1,direccion_viento,dentro_45grados_%,78.17090833850611,14499
+la_paloma,SULS,ukmo_seamless,1,direccion_viento,error_medio_grados,32.78736464583764,14499
+la_paloma,SULS,ukmo_seamless,1,direccion_viento,dentro_45grados_%,78.1778053658873,14499
 la_paloma,SULS,ukmo_seamless,3,temp_max,error_medio_abs_C,1.9637026239067055,686
 la_paloma,SULS,ukmo_seamless,3,temp_max,sesgo_C,-1.2462099125364432,686
 la_paloma,SULS,ukmo_seamless,3,temp_max,dentro_2C_%,60.49562682215743,686
@@ -1561,7 +1561,7 @@ la_paloma,SULS,ukmo_seamless,3,viento_kmh,error_medio_abs_kmh,5.2212873769981965
 la_paloma,SULS,ukmo_seamless,3,viento_kmh,sesgo_kmh,1.1864175430739563,16077
 la_paloma,SULS,ukmo_seamless,3,rachas_kmh,error_medio_abs_kmh,26.254677669531993,1047
 la_paloma,SULS,ukmo_seamless,3,rachas_kmh,sesgo_kmh,11.348875339063992,1047
-la_paloma,SULS,ukmo_seamless,3,direccion_viento,error_medio_grados,37.59424125761951,12468
+la_paloma,SULS,ukmo_seamless,3,direccion_viento,error_medio_grados,37.59584536413218,12468
 la_paloma,SULS,ukmo_seamless,3,direccion_viento,dentro_45grados_%,73.65255052935515,12468
 la_paloma,SULS,meteofrance_seamless,1,temp_max,error_medio_abs_C,3.412391930835735,1041
 la_paloma,SULS,meteofrance_seamless,1,temp_max,sesgo_C,-3.239289145052834,1041
@@ -1573,7 +1573,7 @@ la_paloma,SULS,meteofrance_seamless,1,viento_kmh,error_medio_abs_kmh,8.264000000
 la_paloma,SULS,meteofrance_seamless,1,viento_kmh,sesgo_kmh,6.027560375994214,2766
 la_paloma,SULS,meteofrance_seamless,1,rachas_kmh,error_medio_abs_kmh,9.4292427184466,206
 la_paloma,SULS,meteofrance_seamless,1,rachas_kmh,sesgo_kmh,1.839145631067959,206
-la_paloma,SULS,meteofrance_seamless,1,direccion_viento,error_medio_grados,30.305189456342667,2428
+la_paloma,SULS,meteofrance_seamless,1,direccion_viento,error_medio_grados,30.298599670510708,2428
 la_paloma,SULS,meteofrance_seamless,1,direccion_viento,dentro_45grados_%,80.93080724876441,2428
 la_paloma,SULS,meteofrance_seamless,3,temp_max,error_medio_abs_C,3.431927133269415,1043
 la_paloma,SULS,meteofrance_seamless,3,temp_max,sesgo_C,-3.1928092042186007,1043
@@ -1585,7 +1585,7 @@ la_paloma,SULS,meteofrance_seamless,3,viento_kmh,error_medio_abs_kmh,8.446208977
 la_paloma,SULS,meteofrance_seamless,3,viento_kmh,sesgo_kmh,5.649290654893305,2718
 la_paloma,SULS,meteofrance_seamless,3,rachas_kmh,error_medio_abs_kmh,10.391522388059702,201
 la_paloma,SULS,meteofrance_seamless,3,rachas_kmh,sesgo_kmh,-1.380218905472639,201
-la_paloma,SULS,meteofrance_seamless,3,direccion_viento,error_medio_grados,35.32228283676039,2383
+la_paloma,SULS,meteofrance_seamless,3,direccion_viento,error_medio_grados,35.33067561896769,2383
 la_paloma,SULS,meteofrance_seamless,3,direccion_viento,dentro_45grados_%,75.577003776752,2383
 la_paloma,SULS,jma_seamless,1,temp_max,error_medio_abs_C,2.5639999999999996,1050
 la_paloma,SULS,jma_seamless,1,temp_max,sesgo_C,-2.3060952380952386,1050
@@ -1595,7 +1595,7 @@ la_paloma,SULS,jma_seamless,1,temp_min,sesgo_C,2.315714285714286,1050
 la_paloma,SULS,jma_seamless,1,temp_min,dentro_2C_%,47.61904761904761,1050
 la_paloma,SULS,jma_seamless,1,viento_kmh,error_medio_abs_kmh,4.877713479733769,25091
 la_paloma,SULS,jma_seamless,1,viento_kmh,sesgo_kmh,-1.5743574269658447,25091
-la_paloma,SULS,jma_seamless,1,direccion_viento,error_medio_grados,32.566497798399695,21121
+la_paloma,SULS,jma_seamless,1,direccion_viento,error_medio_grados,32.565550873538186,21121
 la_paloma,SULS,jma_seamless,1,direccion_viento,dentro_45grados_%,78.5521518867478,21121
 la_paloma,SULS,jma_seamless,3,temp_max,error_medio_abs_C,2.655694980694981,1036
 la_paloma,SULS,jma_seamless,3,temp_max,sesgo_C,-2.30472972972973,1036
@@ -1605,7 +1605,7 @@ la_paloma,SULS,jma_seamless,3,temp_min,sesgo_C,2.297007722007722,1036
 la_paloma,SULS,jma_seamless,3,temp_min,dentro_2C_%,48.26254826254826,1036
 la_paloma,SULS,jma_seamless,3,viento_kmh,error_medio_abs_kmh,5.21570399426089,25091
 la_paloma,SULS,jma_seamless,3,viento_kmh,sesgo_kmh,-1.7933283727232876,25091
-la_paloma,SULS,jma_seamless,3,direccion_viento,error_medio_grados,36.95492637659202,21121
+la_paloma,SULS,jma_seamless,3,direccion_viento,error_medio_grados,36.95587330145353,21121
 la_paloma,SULS,jma_seamless,3,direccion_viento,dentro_45grados_%,73.81279295487903,21121
 la_paloma,SULS,jma_seamless,7,temp_max,error_medio_abs_C,2.9872380952380957,1050
 la_paloma,SULS,jma_seamless,7,temp_max,sesgo_C,-2.0316190476190474,1050
@@ -1615,7 +1615,7 @@ la_paloma,SULS,jma_seamless,7,temp_min,sesgo_C,2.236095238095238,1050
 la_paloma,SULS,jma_seamless,7,temp_min,dentro_2C_%,46.285714285714285,1050
 la_paloma,SULS,jma_seamless,7,viento_kmh,error_medio_abs_kmh,6.7395303606871,25091
 la_paloma,SULS,jma_seamless,7,viento_kmh,sesgo_kmh,-1.2956479295364876,25091
-la_paloma,SULS,jma_seamless,7,direccion_viento,error_medio_grados,56.85426826381327,21121
+la_paloma,SULS,jma_seamless,7,direccion_viento,error_medio_grados,56.85521518867478,21121
 la_paloma,SULS,jma_seamless,7,direccion_viento,dentro_45grados_%,52.360210217319256,21121
 la_paloma,SULS,promedio_modelos,1,temp_max,error_medio_abs_C,2.2121371610845295,1045
 la_paloma,SULS,promedio_modelos,1,temp_max,sesgo_C,-2.0006083390293914,1045
@@ -1627,7 +1627,7 @@ la_paloma,SULS,promedio_modelos,1,viento_kmh,error_medio_abs_kmh,4.2272636245673
 la_paloma,SULS,promedio_modelos,1,viento_kmh,sesgo_kmh,0.35231585319366276,24984
 la_paloma,SULS,promedio_modelos,1,rachas_kmh,error_medio_abs_kmh,11.728280154002027,1645
 la_paloma,SULS,promedio_modelos,1,rachas_kmh,sesgo_kmh,-2.814251785207703,1645
-la_paloma,SULS,promedio_modelos,1,direccion_viento,error_medio_grados,30.576993138761782,21033
+la_paloma,SULS,promedio_modelos,1,direccion_viento,error_medio_grados,30.57604225205993,21033
 la_paloma,SULS,promedio_modelos,1,direccion_viento,dentro_45grados_%,80.36418960680834,21033
 la_paloma,SULS,promedio_modelos,3,temp_max,error_medio_abs_C,2.318946263068986,1043
 la_paloma,SULS,promedio_modelos,3,temp_max,sesgo_C,-2.0454156964799344,1043
@@ -1639,7 +1639,7 @@ la_paloma,SULS,promedio_modelos,3,viento_kmh,error_medio_abs_kmh,4.4533681048627
 la_paloma,SULS,promedio_modelos,3,viento_kmh,sesgo_kmh,0.368360707792902,24936
 la_paloma,SULS,promedio_modelos,3,rachas_kmh,error_medio_abs_kmh,12.80455148125633,1645
 la_paloma,SULS,promedio_modelos,3,rachas_kmh,sesgo_kmh,-4.663010650455929,1645
-la_paloma,SULS,promedio_modelos,3,direccion_viento,error_medio_grados,33.56482749466119,20989
+la_paloma,SULS,promedio_modelos,3,direccion_viento,error_medio_grados,33.56578037474123,20989
 la_paloma,SULS,promedio_modelos,3,direccion_viento,dentro_45grados_%,77.06417647339082,20989
 la_paloma,SULS,promedio_modelos,7,temp_max,error_medio_abs_C,2.718030157202439,1039
 la_paloma,SULS,promedio_modelos,7,temp_max,sesgo_C,-2.005213346166186,1039
@@ -1649,5 +1649,5 @@ la_paloma,SULS,promedio_modelos,7,temp_min,sesgo_C,1.3592797561758099,1039
 la_paloma,SULS,promedio_modelos,7,temp_min,dentro_2C_%,58.614051973051005,1039
 la_paloma,SULS,promedio_modelos,7,viento_kmh,error_medio_abs_kmh,5.924012114868491,24840
 la_paloma,SULS,promedio_modelos,7,viento_kmh,sesgo_kmh,1.210254970477724,24840
-la_paloma,SULS,promedio_modelos,7,direccion_viento,error_medio_grados,50.51045746286463,20914
+la_paloma,SULS,promedio_modelos,7,direccion_viento,error_medio_grados,50.51141376008181,20914
 la_paloma,SULS,promedio_modelos,7,direccion_viento,dentro_45grados_%,57.38261451659176,20914
