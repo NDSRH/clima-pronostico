@@ -82,7 +82,7 @@ th:first-child,td:first-child{text-align:left}
 <main>
  <section class="card">
   <h2>Próximas 48 horas</h2>
-  <div class="sub">Deslizá hacia el costado. Temperatura con su rango probable, cielo, lluvia y viento hora por hora.</div>
+  <div class="sub">Deslizá hacia el costado. Temperatura con su rango probable, cielo, lluvia y viento hora por hora. Las barras azules son los milímetros de lluvia de cada hora; debajo, en gris, la probabilidad.</div>
   <span class="corr" id="corr"></span>
   <div class="hscroll" id="hs"><svg id="hsvg" role="img" aria-label="Pronóstico horario"></svg></div>
  </section>
@@ -180,11 +180,12 @@ function drawHours() {
   $('#corr').textContent = L.correction || '';
   const hsvg = $('#hsvg');
   if (!Hs.length) { hsvg.innerHTML = ''; return; }
-  const cw = 40, W = cw * Hs.length, H = 330, top = 64, tb = 190;
+  const cw = 40, W = cw * Hs.length, H = 344, top = 64, tb = 190;
   hsvg.setAttribute('width', W); hsvg.setAttribute('height', H); hsvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const lo = Math.min(...Hs.map(h => h.t_p10)) - 1, hi = Math.max(...Hs.map(h => h.t_p90)) + 1.5;
   const y = v => top + 18 + (hi - v) / (hi - lo) * (tb - top - 30);
   const x = i => cw * i + cw / 2;
+  const mmTop = Math.max(5, Math.ceil(Math.max(...Hs.map(h => h.rain_mm ?? 0))));  // barra llena, en mm por hora
   let s = '';
   Hs.forEach((h, i) => {
     const d = new Date(h.time), hr = d.getHours();
@@ -198,10 +199,11 @@ function drawHours() {
   s += `<path d="${band}" fill="var(--maxb)"/><path d="${Hs.map((h,i)=>`${i?'L':'M'}${x(i)},${y(h.t)}`).join('')}" fill="none" stroke="var(--max)" stroke-width="2"/>`;
   Hs.forEach((h, i) => {
     s += `<text x="${x(i)}" y="${y(h.t)-8}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--max)">${Math.round(h.t)}°</text>`;
-    const rb = tb + 6, rh = 40, ph = rh * h.rain_prob / 100;
+    // Lluvia: la barra son los mm de esa hora; la probabilidad va debajo, en gris
+    const rb = tb + 6, rh = 40, mm = h.rain_mm ?? 0, ph = mm >= 0.1 ? Math.max(1.5, rh * mm / mmTop) : 0;
     s += `<rect x="${x(i)-12}" y="${rb}" width="24" height="${rh}" rx="3" fill="var(--line)"/><rect x="${x(i)-12}" y="${rb+rh-ph}" width="24" height="${ph}" rx="3" fill="var(--rain)"/>`;
-    s += `<text x="${x(i)}" y="${rb+rh+14}" text-anchor="middle" font-size="11" fill="var(--rain)" font-weight="600">${h.rain_prob}%</text>`;
-    if (h.rain_mm >= 0.1) s += `<text x="${x(i)}" y="${rb+rh+27}" text-anchor="middle" font-size="11" fill="var(--mut)">${h.rain_mm}</text>`;
+    s += `<text x="${x(i)}" y="${rb+rh+14}" text-anchor="middle" font-size="11" fill="var(--rain)" font-weight="600">${mm >= 0.1 ? mm : 0}</text>`;
+    s += `<text x="${x(i)}" y="${rb+rh+27}" text-anchor="middle" font-size="11" fill="var(--mut)">${h.rain_prob}%</text>`;
     if (h.dir != null) {
       const wy = H - 42;
       s += `<g transform="translate(${x(i)},${wy}) rotate(${(h.dir+180)%360})"><path d="M0,-8 L4.5,4 L0,1 L-4.5,4Z" fill="var(--ink)"/></g>`;
@@ -209,7 +211,7 @@ function drawHours() {
       s += `<text x="${x(i)}" y="${wy+35}" text-anchor="middle" font-size="11" fill="var(--mut)">${h.gust}</text>`;
     }
   });
-  s += `<text x="3" y="${tb+4}" font-size="11" fill="var(--mut)">lluvia %, mm</text><text x="3" y="${H-58}" font-size="11" fill="var(--mut)">viento · rachas km/h</text>`;
+  s += `<text x="3" y="${tb+4}" font-size="11" fill="var(--mut)">lluvia mm/h (barra llena: ${mmTop}) · prob. %</text><text x="3" y="${H-58}" font-size="11" fill="var(--mut)">viento · rachas km/h</text>`;
   hsvg.innerHTML = s;
 }
 
