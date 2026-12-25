@@ -33,7 +33,7 @@ main{max-width:1100px;margin:0 auto;padding:14px max(3vw,10px) 40px}
 .card{background:var(--card);border-radius:14px;box-shadow:0 1px 3px #0002;margin-bottom:14px;overflow:hidden}
 .card h2{margin:0;padding:14px 16px 4px;font-size:20px;font-weight:600}
 .sub{padding:0 16px 8px;color:var(--mut);font-size:14px}
-.fig{position:relative;height:450px;cursor:pointer}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;height:464px;cursor:pointer}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 16px 14px;font-size:14px;color:var(--mut)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .det{padding:4px 16px 16px}
@@ -91,7 +91,7 @@ th:first-child,td:first-child{text-align:left}
   <div class="sub">Tocá un día para ver el detalle. La franja muestra el rango probable: 8 de cada 10 escenarios caen dentro.</div>
   <div class="fig" id="fig" tabindex="0" aria-label="Gráfico de 14 días"><svg id="svg" role="img"></svg></div>
   <div class="legend"><span><i style="background:var(--max)"></i>Máxima</span><span><i style="background:var(--min)"></i>Mínima</span>
-   <span><i style="background:var(--rain)"></i>Probabilidad de lluvia en % (≥1 mm)</span><span>Flecha: hacia dónde sopla el viento</span></div>
+   <span><i style="background:var(--rain)"></i>Lluvia del día en mm (barra y número azul)</span><span>Número gris: probabilidad de lluvia en % (≥1 mm)</span><span id="mmsc"></span><span>Flecha: hacia dónde sopla el viento</span></div>
  </section>
  <section class="card"><div class="det" id="det"></div></section>
  <section class="card" id="ver">
@@ -109,7 +109,7 @@ th:first-child,td:first-child{text-align:left}
  </section>
  <section class="card" id="acc" hidden><h2>¿Cuánto acierta?</h2><div class="sub">Error medio medido en la comparación histórica, contra estaciones reales.</div><div class="det scroll" id="acct"></div></section>
  <div class="note">
-  <p><b>Cómo se calcula.</b> Se combinan los ensambles de ECMWF (51 escenarios) y GFS (31 escenarios): cada modelo corre muchas veces con condiciones iniciales apenas distintas. La línea es la mediana de todos los escenarios y la franja va del 10 % al 90 %. La probabilidad de lluvia es el porcentaje de escenarios con al menos 1 mm en el día.</p>
+  <p><b>Cómo se calcula.</b> Se combinan los ensambles de ECMWF (51 escenarios) y GFS (31 escenarios): cada modelo corre muchas veces con condiciones iniciales apenas distintas. La línea es la mediana de todos los escenarios y la franja va del 10 % al 90 %. La probabilidad de lluvia es el porcentaje de escenarios con al menos 1 mm en el día. Los milímetros son el promedio de todos los escenarios, incluidos los que no dan lluvia; en el detalle por horario, la probabilidad es de 0,5 mm o más en esa franja.</p>
   <p><b>Confianza.</b> Alta si el rango probable de la máxima es menor a 3 °C, media hasta 6 °C, baja por encima. Más allá del día 7–8 lo normal es confianza baja: indica tendencia, no un valor exacto.</p>
   <p><b>Corrección local.</b> En Montevideo, cada escenario se corrige con el error sistemático que cada modelo tuvo contra la estación de Carrasco entre enero de 2024 y hoy (máxima, mínima y viento, según la anticipación). La Paloma va sin corregir: la estación más cercana con datos (Rocha) está tierra adentro y no representa la costa.</p>
   <p><b>Detalle horario.</b> Los ensambles se calculan cada 3 horas y Open-Meteo los interpola hora a hora: los valores intermedios son estimaciones.</p>
@@ -220,13 +220,16 @@ function draw() {
   const D = DATA.locations[locId].days, n = D.length;
   const W = svg.clientWidth, H = svg.clientHeight; if (!W || !n) return;
   const cw = W / n, small = W < 520;
-  const top = 58, chartB = H - 150;
+  const top = 58, chartB = H - 164;
   const lo = Math.min(...D.map(d => d.tmin_p10)) - 2, hi = Math.max(...D.map(d => d.tmax_p90)) + 3;
   const y = v => top + 22 + (hi - v) / (hi - lo) * (chartB - top - 44);
   const x = i => cw * i + cw / 2;
   const band = (a, b) => D.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(d[a])}`).join('') + D.map((d, i) => `L${x(n-1-i)},${y(D[n-1-i][b])}`).join('') + 'Z';
   const line = k => D.map((d, i) => `${i ? 'L' : 'M'}${x(i)},${y(d[k])}`).join('');
   const fs = small ? 12 : 14;
+  const mmDay = d => d.rain_mean ?? d.rain_mm ?? 0;
+  const mmTop = Math.max(10, Math.ceil(Math.max(...D.map(mmDay))));
+  $('#mmsc').textContent = `Barra llena: ${mmTop} mm`;
   let s = '';
   D.forEach((d, i) => {
     const dd = dt(d.date), we = dd.getDay() === 0 || dd.getDay() === 6;
@@ -243,21 +246,22 @@ function draw() {
   D.forEach((d, i) => {
     s += `<circle class="pt" cx="${x(i)}" cy="${y(d.tmax)}" r="${i===sel?6:4}" fill="var(--max)"/><text x="${x(i)}" y="${y(d.tmax)-10}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="var(--max)">${Math.round(d.tmax)}</text>`;
     s += `<circle class="pt" cx="${x(i)}" cy="${y(d.tmin)}" r="${i===sel?6:4}" fill="var(--min)"/><text x="${x(i)}" y="${y(d.tmin)+20}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="var(--min)">${Math.round(d.tmin)}</text>`;
-    // Lluvia: barra de probabilidad
-    const rb = chartB + 8, rh = 52, ph = rh * d.rain_prob / 100;
+    // Lluvia: la barra son los mm del día; la probabilidad va debajo, en gris
+    const rb = chartB + 8, rh = 52, mm = mmDay(d), ph = mm >= 0.1 ? Math.max(1.5, rh * mm / mmTop) : 0;
     s += `<rect x="${x(i)-cw*0.3}" y="${rb}" width="${cw*0.6}" height="${rh}" rx="4" fill="var(--line)"/>`;
     s += `<rect x="${x(i)-cw*0.3}" y="${rb+rh-ph}" width="${cw*0.6}" height="${ph}" rx="4" fill="var(--rain)"/>`;
-    s += `<text x="${x(i)}" y="${rb+rh+15}" text-anchor="middle" font-size="${small?11:12}" fill="var(--rain)" font-weight="600">${d.rain_prob}${small?'':'%'}</text>`;
+    s += `<text x="${x(i)}" y="${rb+rh+15}" text-anchor="middle" font-size="${small?11:12}" fill="var(--rain)" font-weight="600">${mm >= 10 ? Math.round(mm) : mm >= 0.1 ? mm : 0}</text>`;
+    s += `<text x="${x(i)}" y="${rb+rh+28}" text-anchor="middle" font-size="${small?10:11}" fill="var(--mut)">${d.rain_prob}%</text>`;
     // Viento
     if (d.wind_dir != null) {
-      const wy = rb + rh + 38, a = (d.wind_dir + 180) % 360;
+      const wy = rb + rh + 52, a = (d.wind_dir + 180) % 360;
       s += `<g transform="translate(${x(i)},${wy}) rotate(${a})"><path d="M0,-9 L5,4 L0,1 L-5,4Z" fill="var(--ink)"/></g>`;
       s += `<text x="${x(i)}" y="${wy+24}" text-anchor="middle" font-size="12" fill="var(--mut)">${d.wind_max}</text>`;
     }
     const cy = H - 8, col = d.confidence === 'alta' ? '#2e9e5b' : d.confidence === 'media' ? '#e0a100' : '#d43a2f';
     s += `<circle cx="${x(i)}" cy="${cy}" r="4" fill="${col}"/>`;
   });
-  if (!small) s += `<text x="4" y="${H-150+4}" font-size="12" fill="var(--mut)">lluvia</text><text x="4" y="${H-40}" font-size="12" fill="var(--mut)">km/h</text>`;
+  if (!small) s += `<text x="4" y="${H-164+4}" font-size="12" fill="var(--mut)">lluvia mm</text><text x="4" y="${H-40}" font-size="12" fill="var(--mut)">km/h</text>`;
   svg.innerHTML = s;
 }
 const ro = new ResizeObserver(draw); ro.observe(svg);
@@ -278,6 +282,8 @@ fig.addEventListener('keydown', e => {
 function detail() {
   const d = DATA.locations[locId].days[sel]; if (!d) return;
   const dd = dt(d.date);
+  const mean = d.rain_mean ?? d.rain_mm;
+  const bTop = Math.max(5, Math.ceil(Math.max(...DATA.locations[locId].days.flatMap(q => q.blocks.map(b => b.mm ?? 0)))));  // misma escala para todos los días
   const when = sel === 0 ? 'Hoy' : sel === 1 ? 'Mañana' : DOWL[dd.getDay()][0].toUpperCase() + DOWL[dd.getDay()].slice(1);
   $('#det').innerHTML = `
    <div class="top"><h2 style="padding:10px 0 0">${esc(when)} ${dd.getDate()} de ${MON[dd.getMonth()]}</h2>
@@ -285,9 +291,9 @@ function detail() {
    <div class="top" style="margin-top:6px"><span class="big"><span class="mx">${Math.round(d.tmax)}°</span> / <span class="mn">${Math.round(d.tmin)}°</span></span>
     <span class="note">Máxima probable entre ${d.tmax_p10} y ${d.tmax_p90} °C · mínima entre ${d.tmin_p10} y ${d.tmin_p90} °C</span></div>
    <div class="rows">
-    <div class="box"><b>Lluvia</b><span>${d.rain_prob}% de probabilidad</span><div class="note">Cantidad típica ${d.rain_mm} mm · en un escenario húmedo hasta ${d.rain_p90} mm</div></div>
+    <div class="box"><b>Lluvia</b><span>${mean} mm · ${d.rain_prob}%</span><div class="note">Promedio de los escenarios y probabilidad de 1 mm o más. Escenario del medio: ${d.rain_mm} mm · escenario húmedo: ${d.rain_p90} mm</div></div>
     <div class="box"><b>Viento</b><span>${d.wind_max ?? '–'} km/h del ${card(d.wind_dir)}</span><div class="note">Rachas de hasta ${d.gust_max ?? '–'} km/h</div></div>
-    <div class="box"><b>¿A qué hora llovería?</b><div class="blk">${d.blocks.map(b => `<div><div class="bar"><i style="height:${b.prob}%"></i></div>${esc(b.name)}<br><b style="display:inline;color:var(--ink)">${b.prob}%</b></div>`).join('')}</div></div>
+    <div class="box"><b>¿A qué hora llovería? (barra llena: ${bTop} mm)</b><div class="blk">${d.blocks.map(b => `<div><div class="bar"><i style="height:${(b.mm ?? 0) >= 0.1 ? Math.max(3, 100 * b.mm / bTop) : 0}%"></i></div>${esc(b.name)}<br><b style="display:inline;color:var(--rain);font-weight:600">${b.mm ?? '–'} mm</b><br>${b.prob}%</div>`).join('')}</div></div>
    </div>
    <p class="note">Basado en ${d.n_members} escenarios (${esc(DATA.locations[locId].models.join(' + '))}).</p>`;
 }

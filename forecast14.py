@@ -166,11 +166,11 @@ def daily(ms, today):
             "tmax": r1(tmax.median()), "tmax_p10": r1(tmax.quantile(0.1)), "tmax_p90": r1(tmax.quantile(0.9)),
             "tmin": r1(tmin.median()), "tmin_p10": r1(tmin.quantile(0.1)), "tmin_p90": r1(tmin.quantile(0.9)),
             "rain_prob": round(100 * float((rain >= RAIN_DAY_MM).mean())),
-            "rain_mm": r1(rain.median()), "rain_p90": r1(rain.quantile(0.9)), "blocks": [],
+            "rain_mm": r1(rain.median()), "rain_mean": r1(rain.mean()), "rain_p90": r1(rain.quantile(0.9)), "blocks": [],
         }
         for a, b, name in BLOCKS:
             pb = p.loc[day + pd.Timedelta(hours=a): day + pd.Timedelta(hours=b - 1)].sum(min_count=5)
-            rec["blocks"].append({"name": name, "prob": round(100 * float((pb >= 0.5).mean()))})
+            rec["blocks"].append({"name": name, "prob": round(100 * float((pb >= 0.5).mean())), "mm": r1(pb.mean())})
         if w is not None:
             rec["wind_max"] = round(float(w.loc[sl].max().median()))
         if g is not None:
