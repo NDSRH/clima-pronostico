@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-30T15:17+00:00",
+ "generated_at": "2026-12-30T15:57+00:00",
  "locations": {
   "wtc_montevideo": {
    "name": "Montevideo - World Trade Center",
@@ -992,7 +992,7 @@
      "time": "2026-12-31T19:00",
      "t": 20.7,
      "t_p10": 20.1,
-     "t_p90": 22.0,
+     "t_p90": 22.1,
      "rain_prob": 0,
      "rain_mm": 0.0,
      "sun": 10.5,
@@ -1160,7 +1160,7 @@
     {
      "time": "2027-01-01T08:00",
      "t": 18.8,
-     "t_p10": 17.5,
+     "t_p10": 17.6,
      "t_p90": 19.4,
      "rain_prob": 0,
      "rain_mm": -0.0,
