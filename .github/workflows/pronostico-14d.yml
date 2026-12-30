@@ -2,7 +2,13 @@ name: Pronóstico 14 días
 
 on:
   schedule:
-    - cron: "37 1,7,13,19 * * *"   # 4 veces por día, después de cada corrida de los modelos
+    # Hora buscada (Uruguay): 7:30, 12:00, 15:00, 19:00 y 23:00.
+    # GitHub arranca las tareas programadas unos 40-50 min tarde: por eso se piden antes (hora UTC).
+    - cron: "39 9 * * *"    # ~07:30
+    - cron: "13 14 * * *"   # ~12:00
+    - cron: "17 17 * * *"   # ~15:00
+    - cron: "19 21 * * *"   # ~19:00
+    - cron: "13 1 * * *"    # ~23:00
   workflow_dispatch: {}
 
 permissions:
@@ -18,6 +24,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # siempre lo último: evita choques si hubo otra corrida en la cola
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
